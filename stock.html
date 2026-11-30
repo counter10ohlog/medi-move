@@ -92,6 +92,45 @@
   .lc.xl { font-size:24px; padding:1px 12px; border-radius:10px; }
   .lv { display:inline-flex; align-items:center; padding:1px 12px; border-radius:999px; font-size:15px; font-weight:900; background:var(--gray-soft); color:var(--ink2); border:1px solid var(--line); }
   .lv.l1 { background:var(--go-soft); color:var(--go-ink); border-color:var(--go-line); }
+  /* 2026-11-30 김문수 님 "제품을 찾으면 피킹존에 어떤 LOT, Bulk에 어떤 LOT이 있는지 바로" → 품목 카드 안에 피킹존 · Bulk 두 칸 */
+  .it[data-code] { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .zbs { padding:0 14px 12px; }
+  .zb { display:block; margin-top:8px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; }
+  .zt { display:flex; align-items:center; gap:6px; padding:3px 10px; font-size:14px; font-weight:900; background:var(--gray-soft); color:var(--ink); }
+  .zb.bk { border-color:var(--go-line); }
+  .zb.bk .zt { background:var(--go-soft); color:var(--go-ink); }
+  .zt small { margin-left:auto; font-size:12.5px; font-weight:800; color:var(--mute); }
+  .zb.bk .zt small { color:var(--go-ink); }
+  .zr { display:flex; align-items:center; gap:8px; padding:6px 10px; border-top:1px solid var(--line); }
+  .zc { flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:5px 6px; }
+  .early { display:inline-block; padding:0 8px; border-radius:999px; font-size:12px; font-weight:900; white-space:nowrap;
+           background:var(--amber-soft); color:var(--amber-ink); border:1px solid var(--amber-line); }
+  .zr .lot { font-size:16px; padding:1px 8px; }
+  .zr .exp { font-size:14px; padding:1px 8px; }
+  .zr .zq { margin-left:auto; text-align:right; font-size:14px; font-weight:700; color:var(--ink2); white-space:nowrap; }
+  .zr .zq b { font-size:20px; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .zr .zq small { display:block; font-size:12px; font-weight:700; color:var(--mute); line-height:1.2; }
+  .zr.hit, .zp .lr.hit { background:#fff4c2; }
+  .zn { display:block; padding:6px 10px; border-top:1px solid var(--line); font-size:15px; font-weight:800; color:var(--amber-ink); background:var(--amber-soft); }
+  .same { display:inline-block; padding:0 8px; border-radius:999px; font-size:12px; font-weight:900; white-space:nowrap;
+          background:var(--go-soft); color:var(--go-ink); border:1px solid var(--go-line); }
+  .zp { display:block; padding:0 10px 6px 14px; background:#fbfdfc; }
+  .zp .lr { padding:3px 4px; border-radius:8px; font-size:15px; }
+  .zp .lr b { font-size:17px; }
+  .zp .lr .lc { min-width:78px; font-size:16px; }
+  .wc.new { background:var(--go-soft); }
+  /* 11/30 b [🔎 검색] 탭 */
+  .seg.tabs button { min-height:52px; font-size:17px; }
+  .qw { position:relative; }
+  .qw input[type=search] { height:60px; font-size:20px; padding-right:56px; border-width:2px; border-color:var(--go-line); }
+  .qw input::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; }
+  .qx { position:absolute; right:6px; top:6px; width:48px; height:48px; border:0; border-radius:10px; background:var(--gray-soft); color:var(--ink2); font-size:20px; font-weight:900; }
+  .qw input:placeholder-shown + .qx { display:none; }
+  .hint { font-size:16px; line-height:1.7; color:var(--ink2); }
+  .hint b { font-size:18px; color:var(--ink); }
+  .rcs { display:flex; flex-wrap:wrap; gap:8px; }
+  .rc { min-height:44px; padding:4px 14px; border-radius:999px; border:1.5px solid #d3ddd9; background:#fff; color:var(--ink); font-size:16px; font-weight:800; }
+  .rc:active { background:var(--go-soft); }
   /* 자리 카드 */
   .pl { background:var(--card); border:1px solid var(--edge); border-radius:16px; box-shadow:var(--sh); margin:10px 0; padding:12px 14px; }
   .pl .ph { display:flex; align-items:center; gap:8px; margin-bottom:4px; }
@@ -119,10 +158,10 @@
  * 재고는 사무실 PC(업무허브)가 EMP [재고 현황]을 받을 때마다 구글 [재고] 시트에 올려 둔 것 (재고이동 화면 index.html과 같은 자료·같은 현장 비밀번호).
  * 자리 이름: 'D2-J2-06-00' = Bulk 선반, 'Picking'·'Picking·기타' = 피킹존(품목·LOT별 합), 'Bulk·…' = Bulk인데 선반 번호가 아닌 자리, '기타·…' = 다른 창고.
  * 받은 자료는 휴대폰에 저장해 두어, 인터넷이 끊겨도 마지막으로 받은 것을 보여 준다. */
-var VERSION = 'stock-2026-11-24a';
+var VERSION = 'stock-2026-11-30b';   // 11/30 b: [🔎 검색] 탭(처음 화면) · a: 품목 카드에 피킹존 LOT · Bulk LOT 두 칸 + 화면이 열려 있으면 2분마다 저절로 새 재고 확인
 var CFG = window.MEDI_MOVE_CONFIG || {};
 var ROWS = ['I', 'J', 'K', 'L', 'M', 'N', 'E'];
-var K = { pin: 'mm_pin', cache: 'mm_stock_view', old: 'mm_cache', ui: 'mm_stock_ui' };   // mm_pin 은 재고이동 화면과 같이 씀
+var K = { pin: 'mm_pin', cache: 'mm_stock_view', old: 'mm_cache', ui: 'mm_stock_ui2', recent: 'mm_stock_recent' };   // mm_pin 은 재고이동 화면과 같이 씀 · ui2 = 11/30 검색 탭부터(모두 검색 탭으로 시작)
 var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 function lsSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
@@ -135,8 +174,9 @@ function nowText(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.
 function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
 
 var UI = lsJson(K.ui, {});
-var S = { pin: lsGet(K.pin), data: null, M: null, fresh: false, failed: '', loading: false, pinMsg: '', lastLoad: 0,
-          q: '', view: UI.view === 'loc' ? 'loc' : 'item', kind: ['prod', 'etc', 'all'].indexOf(UI.kind) >= 0 ? UI.kind : 'prod', row: UI.row || '', open: {} };
+var AUTO_MS = 120000;   // 화면이 열려 있는 동안 2분마다 구글에서 새 재고가 왔는지 확인 (사무실 PC는 EMP 재고를 받을 때마다 30초 안에 올림)
+var S = { pin: lsGet(K.pin), data: null, M: null, fresh: false, failed: '', quietFail: false, flash: 0, loading: false, pinMsg: '', lastLoad: 0,
+          q: '', view: ['item', 'loc'].indexOf(UI.view) >= 0 ? UI.view : 'search', kind: ['prod', 'etc', 'all'].indexOf(UI.kind) >= 0 ? UI.kind : 'prod', row: UI.row || '', open: {} };
 function saveUi() { lsSet(K.ui, JSON.stringify({ view: S.view, kind: S.kind, row: S.row })); }
 
 // ---------------------------------------------------------------- 자리 · 품목 구분
@@ -173,12 +213,12 @@ function build(d) {
     var z = zoneOf(r.loc), inf = info[r.code] || {}, a = r.avail > 0 ? r.avail : 0, st = r.stock > 0 ? r.stock : 0;
     var it = by[r.code] || (by[r.code] = { code: r.code, name: r.name || inf.name || r.code, per: inf.per || 0, pick: 0, bulk: 0, stock: 0, lots: {}, places: {} });
     it.stock += st;
-    var L = it.lots[r.lot || ''] || (it.lots[r.lot || ''] = { lot: r.lot || '', exp: r.exp || '', pick: 0, pickStock: 0, hasPick: false, at: [] });
+    var L = it.lots[r.lot || ''] || (it.lots[r.lot || ''] = { lot: r.lot || '', exp: r.exp || '', pick: 0, pickStock: 0, hasPick: false, bulk: 0, bulkStock: 0, at: [] });
     if (!L.exp && r.exp) L.exp = r.exp;
     if (z.z === 'pick') { it.pick += a; L.pick += a; L.pickStock += st; L.hasPick = true; return; }
-    it.bulk += a; it.places[z.label] = 1;
+    it.bulk += a; it.places[z.label] = 1; L.bulk += a; L.bulkStock += st;
     var hit = L.at.filter(function (x) { return x.label === z.label; })[0];
-    if (hit) { hit.qty += a; hit.stock += st; } else L.at.push({ label: z.label, sort: z.sort, qty: a, stock: st });
+    if (hit) { hit.qty += a; hit.stock += st; } else L.at.push({ label: z.label, sort: z.sort, level: z.level || 0, qty: a, stock: st });
     var P = locs[z.label] || (locs[z.label] = { label: z.label, row: z.row, level: z.level || 0, sort: z.sort, rows: [], key: norm(z.label) });
     P.rows.push({ code: r.code, name: it.name, lot: r.lot || '', exp: r.exp || '', qty: a, stock: st });
   });
@@ -191,6 +231,9 @@ function build(d) {
       var x = a.exp || '9999', y = b.exp || '9999'; return x < y ? -1 : x > y ? 1 : a.lot < b.lot ? -1 : 1;
     });
     it.lotList.forEach(function (L) { L.at.sort(function (a, b) { return a.sort < b.sort ? -1 : 1; }); });
+    // 11/30 피킹존 칸 · Bulk 칸에 보일 LOT (유통기한 빠른 것부터)
+    it.pickLots = it.lotList.filter(function (L) { return L.hasPick && (L.pick > 0 || L.pickStock > 0); });
+    it.bulkLots = it.lotList.filter(function (L) { return L.at.length > 0; });
     it.over = it.prod && it.lotList.some(function (L) { return L.exp && L.exp < today; });
     it.key = norm(it.name + ' ' + it.code + ' ' + it.lotList.map(function (L) { return L.lot; }).join(' ') + ' ' + Object.keys(it.places).join(' '));
     return it;
@@ -234,21 +277,31 @@ function api(action) {
   }
   return loop();
 }
-function load() {
+// quiet = 2분마다 저절로 확인할 때: 화면을 다시 그리지 않고, 재고 현황이 바뀌었을 때만 목록을 새로 그림
+//   (위쪽에 줄이 생겼다 사라지면 버튼이 밀려 잘못 누름 — 11/12 김문수 님. 그래서 새 재고는 맨 위 시각 카드 색만 잠깐 바뀜)
+function load(quiet) {
   if (!S.pin || S.loading) return;
-  S.loading = true; S.lastLoad = Date.now(); render();
+  S.loading = true; S.lastLoad = Date.now();
+  if (quiet) renderWhen(); else render();
+  var prevT = S.data ? String(S.data.stockTime || '') : '', wasBad = !!S.failed || S.quietFail;
   api('phoneData').then(function (res) {
     var st = String(res.stockTime || '');
     // 재고 현황을 받은 뒤 휴대폰으로 옮긴 기록 수 (아직 이 재고에 안 들어간 것)
     var moved = (res.log || []).filter(function (r) { return r.status !== '취소' && r.status !== '안 들어감' && String(r.time || '').replace(' ', 'T') > st; }).length;
+    var oldMoved = S.data ? S.data.moved : 0;
     S.data = { at: nowText(), stockTime: st, stock: res.stock || [], items: res.items || [], moved: moved };
-    S.M = build(S.data); S.fresh = true; S.failed = ''; S.loading = false;
+    S.fresh = true; S.failed = ''; S.quietFail = false; S.loading = false;
     lsSet(K.cache, JSON.stringify(S.data));
+    if (quiet && prevT === st && !wasBad && oldMoved === moved && S.M) { renderWhen(); return; }   // 바뀐 것 없음
+    S.M = build(S.data);
+    if (prevT && prevT !== st) { S.flash = Date.now(); setTimeout(renderWhen, 8100); }
     render();
   }).catch(function (e) {
     S.loading = false;
     if (e.code === 'pin') { S.pin = ''; lsSet(K.pin, null); S.pinMsg = '현장 비밀번호가 맞지 않아요. 사무실에 물어보세요'; render(); return; }
-    S.fresh = false; S.failed = e.message || '오류';
+    S.fresh = false;
+    if (quiet && S.data) { S.quietFail = true; renderWhen(); return; }   // 창고에서 끊겨도 화면은 그대로, 시각 카드에만 표시
+    S.failed = e.message || '오류';
     render();
   });
 }
@@ -275,13 +328,21 @@ function agoText(t) {
   if (m < 1440) return Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + (m % 60) + '분' : '') + ' 전';
   return Math.floor(m / 1440) + '일 전';
 }
-function whenCard() {
-  var t = parseT(S.data.stockTime), now = new Date();
-  var same = t && t.getFullYear() === now.getFullYear() && t.getMonth() === now.getMonth() && t.getDate() === now.getDate();
-  var h = '<div class="wc' + (same ? '' : ' old') + '"><div class="wl"><div class="wk">가장 최근에 올라온 재고 현황</div>' +
+function isToday(t) { var now = new Date(); return t && t.getFullYear() === now.getFullYear() && t.getMonth() === now.getMonth() && t.getDate() === now.getDate(); }
+// 맨 위 시각 카드 (2분마다 이것만 다시 그림 — 높이가 안 바뀌게 글자만 바꿈)
+function whenCore() {
+  var t = parseT(S.data.stockTime), same = isToday(t), fresh = S.flash && Date.now() - S.flash < 8000;
+  return '<div class="wc' + (same ? '' : ' old') + (fresh ? ' new' : '') + '"><div class="wl"><div class="wk">' + (fresh ? '✓ 새 재고 현황이 들어왔어요' : '가장 최근에 올라온 재고 현황') + '</div>' +
     '<div class="wt">' + (t ? (t.getMonth() + 1) + '월 ' + t.getDate() + '일 (' + DAYS[t.getDay()] + ') ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) : '아직 없어요') + '</div>' +
-    '<div class="ws">' + (t ? agoText(t) + ' · EMP 재고 현황 기준' : '사무실 PC가 재고 현황을 올리면 보여요') + '</div></div>' +
+    '<div class="ws">' + (!t ? '사무실 PC가 재고 현황을 올리면 보여요'
+      : S.quietFail ? agoText(t) + ' · ⚠ 지금 인터넷 안 됨 (저장해 둔 것)'
+      : agoText(t) + ' · 2분마다 저절로 확인') + '</div></div>' +
     '<button onclick="load()">' + (S.loading ? '받는<br>중…' : '↻ 새로<br>받기') + '</button></div>';
+}
+function renderWhen() { var b = $('wcBox'); if (b && S.data) b.innerHTML = whenCore(); }
+function whenCard() {
+  var t = parseT(S.data.stockTime), same = isToday(t);
+  var h = '<div id="wcBox">' + whenCore() + '</div>';
   if (t && !same) h += '<div class="warn">⚠ 오늘 재고 현황이 아직 안 올라왔어요. 위 날짜의 재고예요.</div>';
   if (S.failed) h += '<div class="warn">인터넷이 안 돼서 이 휴대폰에 저장해 둔 것을 보여 줘요 (' + esc(String(S.data.at || '').slice(5, 16)) + '에 받음)</div>';
   if (S.data.moved) h += '<div class="warn">이 재고 현황 뒤에 휴대폰으로 옮긴 ' + n(S.data.moved) + '건은 아직 들어가지 않았어요</div>';
@@ -299,34 +360,64 @@ function savePin() {
   S.pin = pin; lsSet(K.pin, pin); S.pinMsg = ''; render(); load();
 }
 
-function itemCard(it) {
-  var open = !!S.open[it.code];
-  var h = '<div class="it' + (open ? ' on' : '') + '"><button class="ih" data-code="' + esc(it.code) + '" aria-expanded="' + open + '">' +
-    '<span class="il"><span class="pn">' + esc(it.name) + '</span><span class="pc">' + esc(it.code) + (it.per > 1 ? ' · 박스당 ' + n(it.per) + '개' : '') + '</span><span class="zs">';
-  if (it.pick > 0) h += '<span class="z">피킹존 <b>' + n(it.pick) + '</b></span>';
-  else if (it.prod) h += '<span class="z none">피킹존 <b>0</b></span>';
-  if (it.bulk > 0) h += '<span class="z bk">Bulk <b>' + n(it.bulk) + '</b> · ' + it.nloc + '자리</span>';
-  else if (it.prod) h += '<span class="z none">Bulk <b>0</b></span>';
-  if (it.over) h += '<span class="z bad">유통기한 지난 LOT 있음</span>';
-  h += '</span></span><span class="ir"><b>' + n(it.total) + '</b><small>개</small>' +
-    (it.per > 1 && it.total >= it.per ? '<em>약 ' + n(Math.ceil(it.total / it.per)) + '박스</em>' : '') + '<i>' + (open ? '접기 ▲' : 'LOT·자리 ▼') + '</i></span></button>';
-  if (open) h += itemDetail(it);
-  return h + '</div>';
+// 2026-11-30 김문수 님 "휴대폰으로 지금 피킹존에 제품의 어떤 LOT이 있는지, Bulk에는 어떤 LOT이 있는지 검색해서 바로"
+//   → 품목 카드를 펼치지 않아도 [피킹존] 칸 · [Bulk] 칸에 LOT · 유통기한 · 수량이 보임. 카드를 누르면 Bulk LOT마다 자리가 펼쳐짐.
+//   찾기에 LOT·자리를 넣으면 그 줄이 노랗게, 자리를 찾으면 저절로 펼침
+function qHit(s, q) { return !!(q && q.length >= 2 && s && norm(s).indexOf(q) >= 0); }
+function lotRow(L, it, q, qty, stock, tail) {
+  var exp = String(L.exp || '');
+  if (exp.slice(0, 4) === '9999') exp = '';   // 9999-12-31 = 유통기한 없는 품목(부자재)
+  var over = it.prod && exp && exp < S.M.today;
+  return '<span class="zr' + (qHit(L.lot, q) ? ' hit' : '') + '"><span class="zc">' +
+    (L.lot ? '<span class="lot"><i>LOT</i>' + esc(L.lot) + '</span>' : (exp ? '' : '<span class="sub">LOT 없음</span>')) +
+    (exp ? '<span class="exp' + (over ? ' over' : '') + '"><i>' + (over ? '유통기한 지남' : '유통기한') + '</i>' + esc(exp) + '</span>' : '') +
+    (tail || '') + '</span>' +
+    '<span class="zq"><b>' + n(qty) + '</b>개' + (stock !== qty ? '<small>재고 ' + n(stock) + '</small>' : '') + '</span></span>';
 }
-function itemDetail(it) {
-  var h = '<div class="idt">';
-  it.lotList.forEach(function (L) {
-    h += '<div class="lt">' + lotChips(L.lot, L.exp, it.prod);
-    if (L.hasPick) h += '<div class="lr"><span class="lc pk">피킹존</span><span><b>' + n(L.pick) + '</b>개' + (L.pickStock !== L.pick ? ' <span class="sub">· 재고 ' + n(L.pickStock) + '</span>' : '') + '</span></div>';
-    L.at.forEach(function (a) {
-      var bx = boxText(a.qty, it.per);
-      h += '<div class="lr"><span class="lc">' + esc(a.label) + '</span><span><b>' + n(a.qty) + '</b>개' + (bx ? ' <span class="sub">· ' + bx + '</span>' : '') +
-        (a.stock !== a.qty ? ' <span class="sub">· 재고 ' + n(a.stock) + '</span>' : '') + '</span></div>';
+function itemCard(it, q, autoOpen) {
+  var placeHit = !!q && it.bulkLots.some(function (L) { return L.at.some(function (a) { return qHit(a.label, q); }); });
+  var open = it.code in S.open ? !!S.open[it.code] : (placeHit || !!autoOpen);   // 한 번 누른 카드는 누른 대로 · 검색 결과가 3개 이하면 자리까지 펼침
+  var h = '<div class="it' + (open ? ' on' : '') + '"' + (it.nloc ? ' data-code="' + esc(it.code) + '" role="button" aria-expanded="' + open + '"' : '') + '>' +
+    '<div class="ih"><span class="il"><span class="pn">' + esc(it.name) + '</span><span class="pc">' + esc(it.code) + (it.per > 1 ? ' · 박스당 ' + n(it.per) + '개' : '') + '</span>' +
+    (it.over ? '<span class="zs"><span class="z bad">유통기한 지난 LOT 있음</span></span>' : '') + '</span>' +
+    '<span class="ir"><b>' + n(it.total) + '</b><small>개</small>' +
+    (it.per > 1 && it.total >= it.per ? '<em>약 ' + n(Math.ceil(it.total / it.per)) + '박스</em>' : '') +
+    (it.nloc ? '<i>' + (open ? '접기 ▲' : '자리 보기 ▼') + '</i>' : '') + '</span></div><div class="zbs">';
+  // 피킹존 칸
+  var pickLotSet = {};
+  if (it.pickLots.length || it.prod) {
+    h += '<span class="zb"><span class="zt">피킹존' + (it.pick > 0 ? '<small>' + n(it.pick) + '개 · LOT ' + it.pickLots.length + '가지</small>' : '') + '</span>';
+    if (!it.pickLots.length) h += '<span class="zn">피킹존에 없어요</span>';
+    it.pickLots.forEach(function (L) { pickLotSet[L.lot] = 1; h += lotRow(L, it, q, L.pick, L.pickStock); });
+    h += '</span>';
+  }
+  // Bulk 칸 (LOT마다 몇 자리 · 누르면 자리)
+  //   피킹존과 같은 LOT = 초록 표시 · 피킹존의 어느 LOT보다 유통기한이 빠른 LOT = 노란 표시 (먼저 써야 할 것, 막지는 않음)
+  var pickMinExp = it.pickLots.reduce(function (m, L) { var e = String(L.exp || ''); return e && e.slice(0, 4) !== '9999' && (!m || e < m) ? e : m; }, '');
+  if (it.bulkLots.length || it.prod) {
+    h += '<span class="zb bk"><span class="zt">Bulk' + (it.bulk > 0 || it.nloc ? '<small>' + n(it.bulk) + '개 · ' + it.nloc + '자리</small>' : '') + '</span>';
+    if (!it.bulkLots.length) h += '<span class="zn">Bulk에 없어요</span>';
+    it.bulkLots.forEach(function (L) {
+      var same = it.prod && it.pickLots.length && L.lot && pickLotSet[L.lot];
+      var early = it.prod && !same && pickMinExp && L.exp && String(L.exp).slice(0, 4) !== '9999' && L.exp < pickMinExp;
+      h += lotRow(L, it, q, L.bulk, L.bulkStock, (same ? '<span class="same">피킹존과 같은 LOT</span>' : '') +
+        (early ? '<span class="early">피킹존보다 유통기한 빠름</span>' : '') + '<span class="sub">' + L.at.length + '자리</span>');
+      if (open) {
+        h += '<span class="zp">';
+        L.at.forEach(function (a) {
+          var bx = boxText(a.qty, it.per);
+          h += '<span class="lr' + (qHit(a.label, q) ? ' hit' : '') + '"><span class="lc">' + esc(a.label) + '</span>' +
+            (a.level ? '<span class="lv' + (a.level === 1 ? ' l1' : '') + '">' + a.level + '단</span>' : '') +
+            '<span><b>' + n(a.qty) + '</b>개' + (bx ? ' <span class="sub">· ' + bx + '</span>' : '') +
+            (a.stock !== a.qty ? ' <span class="sub">· 재고 ' + n(a.stock) + '</span>' : '') + '</span></span>';
+        });
+        h += '</span>';
+      }
     });
-    h += '</div>';
-  });
-  if (it.stock !== it.total) h += '<div class="sub" style="margin-top:6px">선반에 있는 재고 ' + n(it.stock) + '개 가운데 주문에 잡힌 ' + n(it.stock - it.total) + '개를 뺀 수량이에요</div>';
-  return h + '</div>';
+    h += '</span>';
+  }
+  if (open && it.stock !== it.total) h += '<div class="sub" style="margin-top:8px">선반에 있는 재고 ' + n(it.stock) + '개 가운데 주문에 잡힌 ' + n(it.stock - it.total) + '개를 뺀 수량이에요</div>';
+  return h + '</div></div>';
 }
 function zeroCard(x) {
   return '<div class="it zero"><div class="ih"><span class="il"><span class="pn">' + esc(x.name) + '</span><span class="pc">' + esc(x.code) + '</span></span>' +
@@ -345,10 +436,49 @@ function placeCard(P) {
 }
 
 // 목록만 다시 그림 (찾기 칸에 글자를 넣는 동안 칸이 안 흔들리게)
+// 11/30 b 김문수 님 "제품명을 검색하면 수량과 유통기한 등 정보가 나오게, 아예 검색 탭을 넣으면 좋을 듯"
+//   → [🔎 검색] 탭: 큰 찾기 칸 + 결과(제품·부자재 모두). 결과가 3개 이하면 Bulk 자리까지 펼쳐 보여 줌. 빈 칸이면 최근에 찾은 말 단추
+function recentList() { var r = lsJson(K.recent, []); return Array.isArray(r) ? r.slice(0, 8) : []; }
+function saveRecent(v) {
+  v = String(v || '').trim();
+  if (v.length < 2) return;
+  var r = recentList().filter(function (x) { return x !== v; });
+  r.unshift(v);
+  lsSet(K.recent, JSON.stringify(r.slice(0, 8)));
+}
+function useRecent(i) {
+  var v = recentList()[i];
+  if (v == null) return;
+  S.q = v; S.open = {};
+  var el = $('q'); if (el) el.value = v;
+  renderList();
+}
+function clearQ() { S.q = ''; S.open = {}; var el = $('q'); if (el) { el.value = ''; el.focus(); } renderList(); }
+function searchList(M, q) {
+  var h = '';
+  if (!q) {
+    var rc = recentList();
+    h += '<div class="card hint"><b>제품 이름을 넣어 보세요</b><br>두 글자만 넣어도 찾아요. 코드 · LOT · 자리(예: E1-09)로도 찾아요.<br>' +
+      '<span class="sub">찾으면 피킹존 · Bulk에 있는 LOT · 유통기한 · 수량이 바로 나와요.</span></div>';
+    if (rc.length) h += '<div class="cnt">최근에 찾은 것</div><div class="rcs">' + rc.map(function (v, i) { return '<button class="rc" onclick="useRecent(' + i + ')">' + esc(v) + '</button>'; }).join('') + '</div>';
+    return h;
+  }
+  var list = M.items.filter(function (it) { return it.key.indexOf(q) >= 0; });
+  var zero = M.zero.filter(function (x) { return x.key.indexOf(q) >= 0; });
+  list.sort(function (a, b) { return (b.prod - a.prod) || byName(a, b); });   // 제품 먼저
+  h += '<div class="cnt">찾은 품목 ' + n(list.length) + '개' + (zero.length ? ' · 재고 없는 품목 ' + zero.length + '개' : '') +
+    ' <span style="font-weight:600">· 수량은 가용(주문에 잡힌 것 뺌) 기준</span></div>';
+  list.forEach(function (it) { h += itemCard(it, q, list.length <= 3); });
+  zero.forEach(function (x) { h += zeroCard(x); });
+  if (!list.length && !zero.length) h += '<div class="empty">찾는 품목이 없어요<br><span class="sub">이름 일부만 넣어 보세요 (예: 스마트츄 → 스마트)</span></div>';
+  return h;
+}
 function renderList() {
-  var M = S.M, q = norm(S.q), h = '', box = $('list');
+  var M = S.M, q = S.view === 'search' ? norm(S.q) : '', h = '', box = $('list');
   if (!box || !M) return;
-  if (S.view === 'item') {
+  if (S.view === 'search') {
+    h = searchList(M, q);
+  } else if (S.view === 'item') {
     var list = M.items.filter(function (it) { return (S.kind === 'all' || (S.kind === 'prod') === it.prod) && (!q || it.key.indexOf(q) >= 0); });
     var zero = M.zero.filter(function (x) { return q ? x.key.indexOf(q) >= 0 : false; });
     if (q && !list.length && !zero.length) {   // 고른 종류에 없으면 다른 종류에서도 찾아 줌
@@ -357,7 +487,7 @@ function renderList() {
     }
     h += '<div class="cnt">' + (q ? '찾은 품목 ' : '품목 ') + n(list.length) + '개' + (zero.length ? ' · 재고 없는 품목 ' + zero.length + '개' : '') +
       ' <span style="font-weight:600">· 수량은 가용(주문에 잡힌 것 뺌) 기준</span></div>';
-    list.forEach(function (it) { h += itemCard(it); });
+    list.forEach(function (it) { h += itemCard(it, q); });
     zero.forEach(function (x) { h += zeroCard(x); });
     if (!list.length && !zero.length) h += '<div class="empty">' + (q ? '찾는 품목이 없어요' : '재고가 없어요') + '</div>';
     if (!q && S.kind === 'all' && M.zero.length) {
@@ -373,7 +503,10 @@ function renderList() {
   }
   box.innerHTML = h;
 }
-function setView(v) { S.view = v; saveUi(); render(); }
+function setView(v) {
+  S.view = v; saveUi(); render();
+  if (v === 'search' && $('q') && !S.q) $('q').focus();   // 검색 탭을 누르면 바로 글자를 넣을 수 있게 (처음 열 때는 자판이 안 뜨게 안 함)
+}
 function setKind(k) { S.kind = k; saveUi(); render(); }
 function setRow(r) { S.row = r; saveUi(); render(); window.scrollTo(0, 0); }
 function seg(on, sel, label, small) { return '<button class="' + (sel ? 'sel' : '') + '" onclick="' + on + '">' + label + (small != null ? '<small>' + small + '</small>' : '') + '</button>'; }
@@ -381,7 +514,7 @@ function seg(on, sel, label, small) { return '<button class="' + (sel ? 'sel' : 
 function render() {
   var keep = document.activeElement && document.activeElement.id === 'q';
   var h = '<div class="bar">' + LOGO + '<div class="bt"><b>메디포스트</b><small>재고 현황 · 오현물류</small></div><a href="index.html">📦 재고이동</a></div>';
-  var foot = '<div class="foot">보기만 하는 화면이에요 (아무것도 바뀌지 않아요)<br>메디포스트 재고 현황 · ' + VERSION + '</div>';
+  var foot = '<div class="foot">보기만 하는 화면이에요 (아무것도 바뀌지 않아요)<br>사무실에서 EMP 재고를 받을 때마다 저절로 바뀌어요 · 이 화면은 2분마다 확인<br>메디포스트 재고 현황 · ' + VERSION + '</div>';
   if (!CFG.apiUrl) h += '<div class="err">설정 전: config.js에 구글 웹앱 주소가 없어요</div>';
   if (!S.pin) { $('app').innerHTML = h + pinBox() + foot; return; }
   if (!S.data) {
@@ -391,9 +524,12 @@ function render() {
   }
   var M = S.M;
   h += whenCard();
-  h += '<div class="stick"><input type="search" id="q" autocomplete="off" enterkeyhint="search" placeholder="🔎 제품 이름 · 코드 · LOT · 자리" value="' + esc(S.q) + '" oninput="S.q=this.value;renderList()"></div>';
-  h += '<div class="seg">' + seg("setView('item')", S.view === 'item', '품목별') + seg("setView('loc')", S.view === 'loc', '자리별') + '</div>';
-  if (S.view === 'item') {
+  h += '<div class="seg tabs">' + seg("setView('search')", S.view === 'search', '🔎 검색') + seg("setView('item')", S.view === 'item', '품목별') + seg("setView('loc')", S.view === 'loc', '자리별') + '</div>';
+  if (S.view === 'search') {
+    h += '<div class="stick"><div class="qw"><input type="search" id="q" autocomplete="off" enterkeyhint="search" placeholder="제품 이름 · 코드 · LOT · 자리" value="' + esc(S.q) + '"' +
+      ' oninput="S.q=this.value;S.open={};renderList()" onchange="saveRecent(this.value)" onkeydown="if(event.key===\'Enter\'){saveRecent(this.value);this.blur()}">' +
+      '<button class="qx" onclick="clearQ()" aria-label="지우기">✕</button></div></div>';
+  } else if (S.view === 'item') {
     h += '<div class="seg">' + seg("setKind('prod')", S.kind === 'prod', '제품', M.nProd + '개') + seg("setKind('etc')", S.kind === 'etc', '부자재·기타', M.nEtc + '개') +
       seg("setKind('all')", S.kind === 'all', '전체', M.items.length + '개') + '</div>';
   } else {
@@ -406,18 +542,23 @@ function render() {
   if (keep && $('q')) { var el = $('q'); el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
 }
 
-// 품목 카드를 누르면 LOT·자리가 펼쳐짐
+// 품목 카드를 누르면 Bulk LOT마다 자리가 펼쳐짐
 document.addEventListener('click', function (ev) {
-  var b = ev.target.closest ? ev.target.closest('button.ih') : null;
-  if (!b || !b.getAttribute('data-code')) return;
-  var c = b.getAttribute('data-code');
-  S.open[c] = !S.open[c];
+  var b = ev.target.closest ? ev.target.closest('.it[data-code]') : null;
+  if (!b) return;
+  if (S.view === 'search') saveRecent(S.q);
+  S.open[b.getAttribute('data-code')] = b.getAttribute('aria-expanded') !== 'true';
   renderList();
 });
-// 다른 앱에 갔다가 돌아오면 (1분 넘었을 때) 새로 받음
+// 다른 앱에 갔다가 돌아오면 (1분 넘었을 때) 새로 확인
 document.addEventListener('visibilitychange', function () {
-  if (!document.hidden && S.pin && Date.now() - S.lastLoad > 60000) load();
+  if (!document.hidden && S.pin && Date.now() - S.lastLoad > 60000) load(true);
 });
+// 화면이 열려 있는 동안: 30초마다 'n분 전' 글자를 고치고, 2분마다 새 재고가 왔는지 확인
+setInterval(function () {
+  if (document.hidden || !S.pin || !S.data) return;
+  if (Date.now() - S.lastLoad >= AUTO_MS) load(true); else renderWhen();
+}, 30000);
 
 // 저장해 둔 자료부터 보여 주고(끊겨도 보이게) 새로 받음. 처음이면 재고이동 화면이 저장해 둔 것을 빌려 씀
 (function () {

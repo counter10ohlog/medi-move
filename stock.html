@@ -50,6 +50,7 @@
   .seg button.sel small { color:var(--go-ink); }
   .seg.rows { flex-wrap:wrap; }
   .seg.rows button { flex:1 0 13%; font-size:19px; font-weight:900; }
+  .seg.own button { min-height:40px; font-size:15px; }   /* 12/1 화주 고르기 */
   .cnt { font-size:14px; font-weight:700; color:var(--mute); margin:6px 2px 8px; }
   /* 품목 카드 */
   .it { background:var(--card); border:1px solid var(--edge); border-radius:16px; box-shadow:var(--sh); margin:10px 0; overflow:hidden; }
@@ -158,10 +159,15 @@
  * 재고는 사무실 PC(업무허브)가 EMP [재고 현황]을 받을 때마다 구글 [재고] 시트에 올려 둔 것 (재고이동 화면 index.html과 같은 자료·같은 현장 비밀번호).
  * 자리 이름: 'D2-J2-06-00' = Bulk 선반, 'Picking'·'Picking·기타' = 피킹존(품목·LOT별 합), 'Bulk·…' = Bulk인데 선반 번호가 아닌 자리, '기타·…' = 다른 창고.
  * 받은 자료는 휴대폰에 저장해 두어, 인터넷이 끊겨도 마지막으로 받은 것을 보여 준다. */
-var VERSION = 'stock-2026-11-30b';   // 11/30 b: [🔎 검색] 탭(처음 화면) · a: 품목 카드에 피킹존 LOT · Bulk LOT 두 칸 + 화면이 열려 있으면 2분마다 저절로 새 재고 확인
+var VERSION = 'stock-2026-12-01a';   // 12/1 a: 맨 위 [메디포스트 | 파트너코] 고르기 (파트너코 = 구글 [재고_파트너코], 파트너코 허브 아침 정리가 올림) · 11/30 b: [🔎 검색] 탭(처음 화면) · a: 품목 카드에 피킹존 LOT · Bulk LOT 두 칸 + 화면이 열려 있으면 2분마다 저절로 새 재고 확인
 var CFG = window.MEDI_MOVE_CONFIG || {};
-var ROWS = ['I', 'J', 'K', 'L', 'M', 'N', 'E'];
-var K = { pin: 'mm_pin', cache: 'mm_stock_view', old: 'mm_cache', ui: 'mm_stock_ui2', recent: 'mm_stock_recent' };   // mm_pin 은 재고이동 화면과 같이 씀 · ui2 = 11/30 검색 탭부터(모두 검색 탭으로 시작)
+var ROWS = ['I', 'J', 'K', 'L', 'M', 'N', 'E', 'F', 'G', 'H'];   // 12/1 F·G·H = 파트너코 줄
+var K = { pin: 'mm_pin', cache: 'mm_stock_view', old: 'mm_cache', ui: 'mm_stock_ui2', recent: 'mm_stock_recent', owner: 'mm_stock_owner' };   // mm_pin 은 재고이동 화면과 같이 씀 · ui2 = 11/30 검색 탭부터(모두 검색 탭으로 시작) · owner = 12/1 고른 화주
+// 2026-12-01 김문수 님 "아침정리 하면서 마지막 순서로 최신재고장 받아놓자 휴대폰에서 바로 볼 수 있게" + "메디허브 파트너코허브 둘 다"
+//   → 파트너코 재고도 같은 구글 웹앱(owner 'part' → [재고_파트너코]·[품목_파트너코] 시트)에서 받아 같은 화면으로 봄. 주소 끝 ?owner=part 면 파트너코로 열림
+var OWN = { medi: { name: '메디포스트' }, part: { name: '파트너코' } };
+function ownerFromUrl() { var m = String(location.search || '').match(/[?&]owner=(medi|part)\b/); return m ? m[1] : ''; }
+function cacheKey() { return S.owner === 'part' ? K.cache + '_part' : K.cache; }
 var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
 function lsSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
@@ -176,16 +182,17 @@ function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/
 var UI = lsJson(K.ui, {});
 var AUTO_MS = 120000;   // 화면이 열려 있는 동안 2분마다 구글에서 새 재고가 왔는지 확인 (사무실 PC는 EMP 재고를 받을 때마다 30초 안에 올림)
 var S = { pin: lsGet(K.pin), data: null, M: null, fresh: false, failed: '', quietFail: false, flash: 0, loading: false, pinMsg: '', lastLoad: 0,
-          q: '', view: ['item', 'loc'].indexOf(UI.view) >= 0 ? UI.view : 'search', kind: ['prod', 'etc', 'all'].indexOf(UI.kind) >= 0 ? UI.kind : 'prod', row: UI.row || '', open: {} };
+          owner: ownerFromUrl() || (lsGet(K.owner) === 'part' ? 'part' : 'medi'), loadSeq: 0,
+          q: '', view:['item', 'loc'].indexOf(UI.view) >= 0 ? UI.view : 'search', kind: ['prod', 'etc', 'all'].indexOf(UI.kind) >= 0 ? UI.kind : 'prod', row: UI.row || '', open: {} };
 function saveUi() { lsSet(K.ui, JSON.stringify({ view: S.view, kind: S.kind, row: S.row })); }
 
 // ---------------------------------------------------------------- 자리 · 품목 구분
 function parseLoc(s) {
   s = String(s || '').toUpperCase().replace(/\s/g, '');
-  var m = s.match(/^D2-([A-Z])(\d)-(\d{1,2})-00$/);
+  var m = s.match(/^D2-([A-Z])(\d)-(\d{1,2})-(\d\d)$/);   // 12/1: 끝이 -00이 아닌 자리(파트너코 D2-G2-13-11 같은 것)도 선반으로
   if (!m) return null;
   var bay = parseInt(m[3], 10), lv = parseInt(m[2], 10);
-  return { short: m[1] + lv + '-' + pad(bay), full: s, row: m[1], level: lv, bay: bay };
+  return { short: m[1] + lv + '-' + pad(bay) + (m[4] !== '00' ? '-' + m[4] : ''), full: s, row: m[1], level: lv, bay: bay, sub: m[4] };
 }
 // 줄 → 칸 → 단 순서 (같은 칸의 1·2·3단이 붙어 나오게)
 function zoneOf(loc) {
@@ -194,12 +201,13 @@ function zoneOf(loc) {
   if (loc.indexOf('Bulk·') === 0) return { z: 'bulk', label: loc.slice(5), row: '기타', sort: 'z' + loc };
   if (loc.indexOf('기타·') === 0) return { z: 'bulk', label: loc.slice(3), row: '기타', sort: 'zz' + loc };
   var p = parseLoc(loc);
-  if (p) return { z: 'bulk', label: p.short, row: p.row, level: p.level, sort: p.row + pad(p.bay) + p.level };
+  if (p) return { z: 'bulk', label: p.short, row: p.row, level: p.level, sort: p.row + pad(p.bay) + p.level + p.sub };
   return { z: 'bulk', label: loc, row: '기타', sort: 'z' + loc };
 }
 // 제품 = 2WL(건기식)·2MP 가운데 보틀·파우치 같은 부자재 이름이 아닌 것 (재고이동 화면 isProduct · 업무허브 move_calc.is_product 와 같게)
 var SUPPLY_WORDS = ['보틀', '파우치', '쇼핑백', '선물박스', '리플릿', '리플렛', '안내지', '스티커', '봉투'];
 function isProduct(code, name) {
+  if (S.owner === 'part') return true;   // 12/1 파트너코는 모두 제품으로 (부자재 구분 규칙 없음)
   return /^(2WL|2MP)/.test(code) && !SUPPLY_WORDS.some(function (w) { return String(name || '').indexOf(w) >= 0; });
 }
 function byName(a, b) { return String(a.name).localeCompare(String(b.name), 'ko') || (a.code < b.code ? -1 : 1); }
@@ -258,7 +266,9 @@ function build(d) {
 // ---------------------------------------------------------------- 구글 웹앱 부르기 (재고이동 화면과 같은 방식: 3번까지 다시)
 function api(action) {
   if (!CFG.apiUrl) return Promise.reject({ code: 'setup', message: 'config.js에 구글 웹앱 주소가 아직 없어요 (사무실에 알려 주세요)' });
-  var body = JSON.stringify({ action: action, pin: S.pin }), attempt = 0;
+  var b0 = { action: action, pin: S.pin };
+  if (S.owner === 'part') b0.owner = 'partner';   // 12/1 파트너코 재고 (구글 웹앱 v8: owner 'partner' → [재고_파트너코], 파트너코허브 part_phone_stock.py와 같은 약속)
+  var body = JSON.stringify(b0), attempt = 0;
   function once() {
     var slow = new Promise(function (_, rej) { setTimeout(function () { rej(0); }, 20000); });   // 20초 넘으면 그만 기다림
     return Promise.race([fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' }), slow])
@@ -284,19 +294,23 @@ function load(quiet) {
   S.loading = true; S.lastLoad = Date.now();
   if (quiet) renderWhen(); else render();
   var prevT = S.data ? String(S.data.stockTime || '') : '', wasBad = !!S.failed || S.quietFail;
+  var seq = ++S.loadSeq, own = S.owner;
   api('phoneData').then(function (res) {
+    if (seq !== S.loadSeq || own !== S.owner) return;   // 12/1 받는 사이 화주를 바꿨으면 버림
+    if (own === 'part' && res.owner !== 'partner') throw { code: 'server', message: '구글 웹앱이 아직 파트너코 재고를 모르는 판이에요 (사무실에 알려 주세요)' };
     var st = String(res.stockTime || '');
     // 재고 현황을 받은 뒤 휴대폰으로 옮긴 기록 수 (아직 이 재고에 안 들어간 것)
     var moved = (res.log || []).filter(function (r) { return r.status !== '취소' && r.status !== '안 들어감' && String(r.time || '').replace(' ', 'T') > st; }).length;
     var oldMoved = S.data ? S.data.moved : 0;
     S.data = { at: nowText(), stockTime: st, stock: res.stock || [], items: res.items || [], moved: moved };
     S.fresh = true; S.failed = ''; S.quietFail = false; S.loading = false;
-    lsSet(K.cache, JSON.stringify(S.data));
+    lsSet(cacheKey(), JSON.stringify(S.data));
     if (quiet && prevT === st && !wasBad && oldMoved === moved && S.M) { renderWhen(); return; }   // 바뀐 것 없음
     S.M = build(S.data);
     if (prevT && prevT !== st) { S.flash = Date.now(); setTimeout(renderWhen, 8100); }
     render();
   }).catch(function (e) {
+    if (seq !== S.loadSeq || own !== S.owner) return;
     S.loading = false;
     if (e.code === 'pin') { S.pin = ''; lsSet(K.pin, null); S.pinMsg = '현장 비밀번호가 맞지 않아요. 사무실에 물어보세요'; render(); return; }
     S.fresh = false;
@@ -511,12 +525,35 @@ function setKind(k) { S.kind = k; saveUi(); render(); }
 function setRow(r) { S.row = r; saveUi(); render(); window.scrollTo(0, 0); }
 function seg(on, sel, label, small) { return '<button class="' + (sel ? 'sel' : '') + '" onclick="' + on + '">' + label + (small != null ? '<small>' + small + '</small>' : '') + '</button>'; }
 
+// 12/1 화주 고르기: 그 화주의 저장해 둔 자료를 먼저 보여 주고 새로 받음
+function cachedFor() {
+  var c = lsJson(cacheKey(), null), o = (c || S.owner === 'part') ? null : lsJson(K.old, null);   // 재고이동 화면이 저장해 둔 것은 메디만
+  if (!c && o && o.stock) c = { at: o.at || '', stockTime: o.stockTime || '', stock: o.stock, items: o.items || [], moved: 0 };
+  return c && c.stock ? c : null;
+}
+function setOwner(o) {
+  if (o === S.owner || !OWN[o]) return;
+  S.owner = o; lsSet(K.owner, o);
+  S.data = cachedFor(); S.M = null;
+  if (S.data) { try { S.M = build(S.data); } catch (e) { S.data = null; S.M = null; } }
+  S.q = ''; S.open = {}; S.row = ''; S.failed = ''; S.quietFail = false; S.flash = 0;
+  S.loading = false; S.loadSeq++;   // 앞 화주 받기는 버림
+  window.scrollTo(0, 0);
+  load();
+}
+function ownerSeg() {
+  return '<div class="seg own">' + seg("setOwner('medi')", S.owner === 'medi', '메디포스트') + seg("setOwner('part')", S.owner === 'part', '파트너코') + '</div>';
+}
 function render() {
   var keep = document.activeElement && document.activeElement.id === 'q';
-  var h = '<div class="bar">' + LOGO + '<div class="bt"><b>메디포스트</b><small>재고 현황 · 오현물류</small></div><a href="index.html">📦 재고이동</a></div>';
-  var foot = '<div class="foot">보기만 하는 화면이에요 (아무것도 바뀌지 않아요)<br>사무실에서 EMP 재고를 받을 때마다 저절로 바뀌어요 · 이 화면은 2분마다 확인<br>메디포스트 재고 현황 · ' + VERSION + '</div>';
+  var nm = OWN[S.owner].name;
+  document.title = nm + ' 재고 현황';
+  var h = '<div class="bar">' + LOGO + '<div class="bt"><b>' + nm + '</b><small>재고 현황 · 오현물류</small></div>' + (S.owner === 'medi' ? '<a href="index.html">📦 재고이동</a>' : '') + '</div>';
+  var foot = '<div class="foot">보기만 하는 화면이에요 (아무것도 바뀌지 않아요)<br>' +
+    (S.owner === 'part' ? '파트너코 허브 아침 정리 때 EMP 재고를 받아 올려요' : '사무실에서 EMP 재고를 받을 때마다 저절로 바뀌어요') + ' · 이 화면은 2분마다 확인<br>' + nm + ' 재고 현황 · ' + VERSION + '</div>';
   if (!CFG.apiUrl) h += '<div class="err">설정 전: config.js에 구글 웹앱 주소가 없어요</div>';
   if (!S.pin) { $('app').innerHTML = h + pinBox() + foot; return; }
+  h += ownerSeg();
   if (!S.data) {
     h += S.failed ? '<div class="err">재고 현황을 못 받았어요. 인터넷이 되는 곳에서 다시 해 주세요. (' + esc(S.failed) + ')</div><button class="big" onclick="load()">다시 받기</button>'
                   : '<p class="muted">재고 현황을 받는 중…</p>';
@@ -562,9 +599,8 @@ setInterval(function () {
 
 // 저장해 둔 자료부터 보여 주고(끊겨도 보이게) 새로 받음. 처음이면 재고이동 화면이 저장해 둔 것을 빌려 씀
 (function () {
-  var c = lsJson(K.cache, null), o = c ? null : lsJson(K.old, null);
-  if (!c && o && o.stock) c = { at: o.at || '', stockTime: o.stockTime || '', stock: o.stock, items: o.items || [], moved: 0 };
-  if (c && c.stock) { S.data = c; try { S.M = build(c); } catch (e) { S.data = null; S.M = null; } }
+  var c = cachedFor();   // 12/1 고른 화주 것
+  if (c) { S.data = c; try { S.M = build(c); } catch (e) { S.data = null; S.M = null; } }
 })();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(function () {});

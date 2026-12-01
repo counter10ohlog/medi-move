@@ -1,0 +1,19 @@
+{
+  "id": "medi-app-move",
+  "name": "메디포스트 재고이동",
+  "short_name": "재고이동",
+  "description": "자리 QR을 찍어 재고이동을 적는 화면 (2026-12-01 앱 설치용)",
+  "lang": "ko",
+  "start_url": "./index.html",
+  "scope": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef2f1",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icon-move-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-move-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-move-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-move-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

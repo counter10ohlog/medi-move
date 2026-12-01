@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest-stock.json">
+<link rel="icon" href="icon-stock-192.png">
+<link rel="apple-touch-icon" href="icon-stock-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="재고조회">
 <title>메디포스트 재고 현황</title>
 <style>
   /* 2026-11-24 김문수 님 "휴대폰으로 큐알 촬영하면 가장 최근에 올라온 재고현황을 확인할 수 있게"
@@ -34,7 +40,7 @@
   .wc .wk { font-size:13px; font-weight:800; color:var(--mute); }
   .wc .wt { font-size:clamp(17px, 5.4vw, 22px); line-height:1.3; font-weight:900; font-variant-numeric:tabular-nums; }
   .wc .ws { font-size:14px; font-weight:700; color:var(--ink2); }
-  .wc button { flex:none; width:78px; min-height:54px; padding:6px 4px; line-height:1.3; border-radius:12px; border:1.5px solid var(--go-line); background:#fff; color:var(--go-ink); font-size:16px; font-weight:800; }
+  .wc button { flex:none; width:92px; min-height:54px; padding:6px 4px; white-space:nowrap; line-height:1.3; border-radius:12px; border:1.5px solid var(--go-line); background:#fff; color:var(--go-ink); font-size:16px; font-weight:800; }
   .wc button:active { background:var(--go-soft); }
   .warn { background:var(--amber-soft); color:var(--amber-ink); border:1px solid var(--amber-line); border-radius:12px; padding:10px 14px; margin:10px 0; font-size:15px; font-weight:700; }
   .err { background:var(--red-soft); color:var(--red-ink); border:1px solid var(--red-line); border-radius:12px; padding:10px 14px; margin:10px 0; font-weight:700; }
@@ -120,6 +126,17 @@
   .zp .lr b { font-size:17px; }
   .zp .lr .lc { min-width:78px; font-size:16px; }
   .wc.new { background:var(--go-soft); }
+  /* 12/1 b [📥 지금 재고 받기] — 진행은 시각 카드 윗줄(한 줄), 결과는 아래 알림(화면을 밀지 않게) */
+  .wc.ask { border-left-color:var(--blue-ink); }
+  .wc.ask .wk { color:var(--blue-ink); }
+  .wc button.on { background:var(--blue-soft); border-color:var(--blue-line); color:var(--blue-ink); }
+  #toast { position:fixed; left:12px; right:12px; bottom:14px; max-width:536px; margin:0 auto; z-index:20; display:none;
+           background:#fff; border:1px solid var(--edge); border-left:6px solid var(--go); border-radius:14px; box-shadow:0 6px 24px rgba(20,40,35,.18);
+           padding:12px 14px; font-size:16px; font-weight:800; line-height:1.45; color:var(--ink); }
+  #toast.show { display:block; }
+  #toast.busy { border-left-color:var(--amber); color:var(--amber-ink); background:var(--amber-soft); }
+  #toast.fail, #toast.off { border-left-color:var(--red); color:var(--red-ink); background:var(--red-soft); }
+  #toast small { display:block; margin-top:2px; font-size:13px; font-weight:700; color:var(--mute); }
   /* 11/30 b [🔎 검색] 탭 */
   .seg.tabs button { min-height:52px; font-size:17px; }
   .qw { position:relative; }
@@ -151,6 +168,7 @@
 </head>
 <body>
 <div class="wrap" id="app"><p class="muted">불러오는 중…</p></div>
+<div id="toast" role="status" aria-live="polite" onclick="hideToast()"></div>
 
 <script src="config.js"></script>
 <script>
@@ -159,7 +177,7 @@
  * 재고는 사무실 PC(업무허브)가 EMP [재고 현황]을 받을 때마다 구글 [재고] 시트에 올려 둔 것 (재고이동 화면 index.html과 같은 자료·같은 현장 비밀번호).
  * 자리 이름: 'D2-J2-06-00' = Bulk 선반, 'Picking'·'Picking·기타' = 피킹존(품목·LOT별 합), 'Bulk·…' = Bulk인데 선반 번호가 아닌 자리, '기타·…' = 다른 창고.
  * 받은 자료는 휴대폰에 저장해 두어, 인터넷이 끊겨도 마지막으로 받은 것을 보여 준다. */
-var VERSION = 'stock-2026-12-01a';   // 12/1 a: 맨 위 [메디포스트 | 파트너코] 고르기 (파트너코 = 구글 [재고_파트너코], 파트너코 허브 아침 정리가 올림) · 11/30 b: [🔎 검색] 탭(처음 화면) · a: 품목 카드에 피킹존 LOT · Bulk LOT 두 칸 + 화면이 열려 있으면 2분마다 저절로 새 재고 확인
+var VERSION = 'stock-2026-12-01b';   // 12/1 b: [📥 지금 재고 받기] = 사무실 PC(허브)에 요청 → 자동화가 안 돌고 EMP가 켜져 있으면 PC가 EMP에서 바로 받아 올림 (구글 웹앱 v9) · 12/1 a: 맨 위 [메디포스트 | 파트너코] 고르기 (파트너코 = 구글 [재고_파트너코], 파트너코 허브 아침 정리가 올림) · 11/30 b: [🔎 검색] 탭(처음 화면) · a: 품목 카드에 피킹존 LOT · Bulk LOT 두 칸 + 화면이 열려 있으면 2분마다 저절로 새 재고 확인
 var CFG = window.MEDI_MOVE_CONFIG || {};
 var ROWS = ['I', 'J', 'K', 'L', 'M', 'N', 'E', 'F', 'G', 'H'];   // 12/1 F·G·H = 파트너코 줄
 var K = { pin: 'mm_pin', cache: 'mm_stock_view', old: 'mm_cache', ui: 'mm_stock_ui2', recent: 'mm_stock_recent', owner: 'mm_stock_owner' };   // mm_pin 은 재고이동 화면과 같이 씀 · ui2 = 11/30 검색 탭부터(모두 검색 탭으로 시작) · owner = 12/1 고른 화주
@@ -320,6 +338,82 @@ function load(quiet) {
   });
 }
 
+// ---------------------------------------------------------------- [📥 지금 재고 받기] (12/1 b)
+// 김문수 님 "재고 검색할 때 휴대폰에서 업데이트 요청하면, 자동화가 사용 중이지 않고 PC가 꺼져 있지 않다면 알아서 재고 현황을 받아서 업데이트"
+//   누르면 구글 웹앱(v9)에 요청 한 건 → 사무실 허브(메디 = 업무허브, 파트너코 = 파트너코 허브)가 20초마다 보고 가져감
+//   → PC가 자동화가 안 돌고 EMP가 켜져 있으면 EMP [재고 현황]을 받아 올림 → 여기서 4초마다 결과를 보고, 새 재고면 다시 받음
+//   허브가 75초 넘게 구글에 안 왔으면 = PC나 허브가 꺼짐 (밤 10시~아침 6시에는 허브가 요청을 안 봄)
+var RQ = { id: '', state: '', msg: '', t0: 0, owner: '', timer: 0 };
+var RQ_LIMIT = 240000;   // 4분 넘게 결과가 없으면 그만 기다림
+function post(b) {
+  if (!CFG.apiUrl) return Promise.reject({ code: 'setup', message: 'config.js에 구글 웹앱 주소가 없어요' });
+  b.pin = S.pin;
+  if (S.owner === 'part') b.owner = 'partner';
+  var slow = new Promise(function (_, rej) { setTimeout(function () { rej(0); }, 20000); });
+  return Promise.race([fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b), redirect: 'follow' }), slow])
+    .then(function (r) { if (!r.ok) throw { code: 'network', message: 'HTTP ' + r.status }; return r.json(); }, function () { throw { code: 'network', message: '인터넷 연결을 확인해 주세요' }; })
+    .then(function (j) { if (!j.ok) throw { code: j.error === 'pin' ? 'pin' : 'server', message: j.error || '오류' }; return j; });
+}
+function rqBusy() { return RQ.state === 'wait' || RQ.state === 'running'; }
+function rqStop() { clearTimeout(RQ.timer); RQ.id = ''; RQ.state = ''; RQ.msg = ''; }
+function hubDead(res) { return res.hubAgo == null || res.hubAgo > 75; }
+function askNow() {
+  if (rqBusy()) { showToast('wait', 'PC가 재고를 받는 중이에요. 잠시만 기다려 주세요'); return; }
+  hideToast();
+  RQ = { id: '', state: 'wait', msg: '', t0: Date.now(), owner: S.owner, timer: 0 };
+  renderWhen();
+  post({ action: 'stockAsk' }).then(function (res) {
+    if (RQ.owner !== S.owner || !rqBusy()) return;
+    if (!res.req) throw { code: 'server', message: '구글 응답이 이상해요' };
+    RQ.id = res.req.id; RQ.state = res.req.state; RQ.msg = res.req.msg || '';
+    if (RQ.state === 'wait' && hubDead(res)) return rqEnd('off');
+    renderWhen();
+    RQ.timer = setTimeout(rqPoll, 4000);
+  }).catch(function (e) {
+    if (RQ.owner !== S.owner) return;
+    if (e.code === 'pin') { rqStop(); S.pin = ''; lsSet(K.pin, null); S.pinMsg = '현장 비밀번호가 맞지 않아요. 사무실에 물어보세요'; render(); return; }
+    rqStop(); renderWhen();
+    if (/없는 기능/.test(e.message || '')) { showToast('fail', '구글 웹앱이 아직 이 기능 전 판이에요 (사무실에 알려 주세요)', '가장 최근 재고를 다시 받아 왔어요'); load(true); return; }
+    showToast('fail', e.code === 'network' ? '인터넷이 안 돼서 PC에 요청을 못 보냈어요' : 'PC에 요청을 못 보냈어요: ' + (e.message || ''));
+  });
+}
+function rqPoll() {
+  if (!RQ.id || RQ.owner !== S.owner) return;
+  post({ action: 'stockAskState', id: RQ.id }).then(function (res) {
+    if (!RQ.id || RQ.owner !== S.owner) return;
+    var q = res.req;
+    if (!q) return rqEnd('fail', '요청이 사라졌어요 — 다시 눌러 주세요');
+    RQ.state = q.state; RQ.msg = q.msg || '';
+    if (q.state === 'done' || q.state === 'fresh' || q.state === 'busy' || q.state === 'fail') return rqEnd(q.state, q.msg);
+    if (q.state === 'wait' && (hubDead(res) || Date.now() - RQ.t0 > 60000)) return rqEnd('off');
+    if (Date.now() - RQ.t0 > RQ_LIMIT) return rqEnd('fail', 'PC 답이 4분 넘게 없어요');
+    renderWhen();
+    RQ.timer = setTimeout(rqPoll, 4000);
+  }).catch(function (e) {
+    if (!RQ.id || RQ.owner !== S.owner) return;
+    if (Date.now() - RQ.t0 > RQ_LIMIT) return rqEnd('fail', '인터넷이 끊겨서 결과를 못 받았어요');
+    RQ.timer = setTimeout(rqPoll, 6000);   // 잠깐 끊김 → 조금 뒤 다시
+  });
+}
+function rqEnd(state, msg) {
+  rqStop();
+  var sub = '';
+  if (state === 'off') { msg = 'PC(허브)가 답이 없어요 — PC나 허브가 꺼져 있어요'; sub = '밤 10시~아침 6시에는 안 받아요 · 가장 최근 재고를 보여 드려요'; }
+  else if (state === 'busy' || state === 'fail') sub = '가장 최근 재고를 보여 드려요';
+  showToast(state, msg || '', sub);
+  load(true);   // 새 재고가 왔으면 목록을 새로 그리고 시각 카드가 잠깐 초록
+}
+var toastT = 0;
+function showToast(kind, msg, sub) {
+  var el = $('toast'); if (!el) return;
+  var icon = kind === 'done' || kind === 'fresh' ? '✓ ' : kind === 'wait' ? '⏳ ' : '⚠ ';
+  el.className = 'show ' + kind;
+  el.innerHTML = icon + esc(msg) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '<small>눌러서 닫기</small>';
+  clearTimeout(toastT);
+  toastT = setTimeout(hideToast, kind === 'done' || kind === 'fresh' || kind === 'wait' ? 7000 : 15000);
+}
+function hideToast() { var el = $('toast'); if (el) el.className = ''; clearTimeout(toastT); }
+
 // ---------------------------------------------------------------- 화면 조각
 var LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5cf2b0"/><stop offset="1" stop-color="#16a66a"/></linearGradient></defs><path d="M24 4L44 42H33L24 24L15 42H4Z" fill="url(#lg1)"/><path d="M17 33h14" stroke="#ffffff" stroke-width="4"/></svg>';
 function lotChips(lot, exp, flag) {
@@ -345,13 +439,16 @@ function agoText(t) {
 function isToday(t) { var now = new Date(); return t && t.getFullYear() === now.getFullYear() && t.getMonth() === now.getMonth() && t.getDate() === now.getDate(); }
 // 맨 위 시각 카드 (2분마다 이것만 다시 그림 — 높이가 안 바뀌게 글자만 바꿈)
 function whenCore() {
-  var t = parseT(S.data.stockTime), same = isToday(t), fresh = S.flash && Date.now() - S.flash < 8000;
-  return '<div class="wc' + (same ? '' : ' old') + (fresh ? ' new' : '') + '"><div class="wl"><div class="wk">' + (fresh ? '✓ 새 재고 현황이 들어왔어요' : '가장 최근에 올라온 재고 현황') + '</div>' +
+  var t = parseT(S.data.stockTime), same = isToday(t), fresh = S.flash && Date.now() - S.flash < 8000, ask = rqBusy();
+  // 12/1 b 요청 중이면 윗줄(한 줄)만 진행 글로 — 카드 높이가 안 바뀌게 짧게
+  var wk = ask ? (RQ.state === 'wait' ? '📨 PC에 요청함 · 기다리는 중' : /누가 쓰는/.test(RQ.msg) ? '⏳ PC 쓰는 중 · 잠깐 기다림' : '⏳ PC가 재고 받는 중 (1분쯤)')
+               : fresh ? '✓ 새 재고 현황이 들어왔어요' : '가장 최근에 올라온 재고 현황';
+  return '<div class="wc' + (same ? '' : ' old') + (fresh && !ask ? ' new' : '') + (ask ? ' ask' : '') + '"><div class="wl"><div class="wk">' + wk + '</div>' +
     '<div class="wt">' + (t ? (t.getMonth() + 1) + '월 ' + t.getDate() + '일 (' + DAYS[t.getDay()] + ') ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) : '아직 없어요') + '</div>' +
     '<div class="ws">' + (!t ? '사무실 PC가 재고 현황을 올리면 보여요'
       : S.quietFail ? agoText(t) + ' · ⚠ 지금 인터넷 안 됨 (저장해 둔 것)'
       : agoText(t) + ' · 2분마다 저절로 확인') + '</div></div>' +
-    '<button onclick="load()">' + (S.loading ? '받는<br>중…' : '↻ 새로<br>받기') + '</button></div>';
+    '<button onclick="askNow()"' + (ask ? ' class="on"' : '') + '>' + (ask || S.loading ? '받는<br>중…' : '📥 지금<br>재고 받기') + '</button></div>';
 }
 function renderWhen() { var b = $('wcBox'); if (b && S.data) b.innerHTML = whenCore(); }
 function whenCard() {
@@ -538,6 +635,7 @@ function setOwner(o) {
   if (S.data) { try { S.M = build(S.data); } catch (e) { S.data = null; S.M = null; } }
   S.q = ''; S.open = {}; S.row = ''; S.failed = ''; S.quietFail = false; S.flash = 0;
   S.loading = false; S.loadSeq++;   // 앞 화주 받기는 버림
+  rqStop(); hideToast();            // 12/1 b 앞 화주의 [지금 재고 받기] 결과는 더 안 봄 (PC는 그대로 받아 올림)
   window.scrollTo(0, 0);
   load();
 }
@@ -550,7 +648,8 @@ function render() {
   document.title = nm + ' 재고 현황';
   var h = '<div class="bar">' + LOGO + '<div class="bt"><b>' + nm + '</b><small>재고 현황 · 오현물류</small></div>' + (S.owner === 'medi' ? '<a href="index.html">📦 재고이동</a>' : '') + '</div>';
   var foot = '<div class="foot">보기만 하는 화면이에요 (아무것도 바뀌지 않아요)<br>' +
-    (S.owner === 'part' ? '파트너코 허브 아침 정리 때 EMP 재고를 받아 올려요' : '사무실에서 EMP 재고를 받을 때마다 저절로 바뀌어요') + ' · 이 화면은 2분마다 확인<br>' + nm + ' 재고 현황 · ' + VERSION + '</div>';
+    (S.owner === 'part' ? '파트너코 허브 아침 정리 때 EMP 재고를 받아 올려요' : '사무실에서 EMP 재고를 받을 때마다 저절로 바뀌어요') + ' · 이 화면은 2분마다 확인<br>' +
+    '[📥 지금 재고 받기]를 누르면 사무실 PC가 EMP에서 바로 받아 올려요 (PC·허브가 켜져 있고 자동화가 안 돌 때, 1~2분)<br>' + nm + ' 재고 현황 · ' + VERSION + '</div>';
   if (!CFG.apiUrl) h += '<div class="err">설정 전: config.js에 구글 웹앱 주소가 없어요</div>';
   if (!S.pin) { $('app').innerHTML = h + pinBox() + foot; return; }
   h += ownerSeg();

@@ -181,6 +181,25 @@
   .done .dr { font-size:21px; font-weight:800; margin:6px 0; }
   .done .dn { font-size:17px; color:var(--ink2); font-weight:700; }
   .done .next { margin-top:14px; padding:12px; border-radius:12px; background:var(--go-soft); color:var(--go-ink); font-size:18px; font-weight:900; }
+  /* 2026-12-11 김문수 님 "1단만 QR로 — 1단 재고가 없으면 2·3단 추천: 같은 LOT인지 · LOT이 바뀌는지 · 내릴 재고가 없는지" → 색 세 가지 상자 */
+  .rf { border-radius:16px; padding:12px 16px 14px; margin:12px 0 6px; border:2px solid; }
+  .rf.same { background:var(--go-soft); border-color:var(--go); }
+  .rf.change { background:var(--amber-soft); border-color:var(--amber); }
+  .rf.none { background:var(--red-soft); border-color:var(--red); }
+  .rf .rft { font-size:22px; font-weight:900; line-height:1.3; margin-bottom:4px; }
+  .rf.same .rft { color:var(--go-ink); } .rf.change .rft { color:var(--amber-ink); } .rf.none .rft { color:var(--red); }
+  .rf .rfw { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:10px 0 2px; }
+  .rf .rfw .ra { font-size:26px; font-weight:900; color:var(--ink2); }
+  .rf .rfl { margin-top:8px; }
+  .rf .mk { display:block; font-size:13px; font-weight:800; color:var(--ink2); }
+  .rf .rfl .ids { margin-top:2px; }
+  .rf .rfe { margin-top:10px; font-size:15px; font-weight:800; color:var(--amber-ink); }
+  .rf .rfs { margin-top:8px; font-size:17px; font-weight:800; color:var(--red-ink); }
+  .emptyBtn { display:block; width:100%; min-height:58px; margin:14px 0 4px; border-radius:14px; border:2px dashed #e0b4b4; background:#fff;
+              color:var(--red-ink); font-size:18px; font-weight:900; font-family:inherit; }
+  .emptyBtn.on { border:3px solid var(--red); background:var(--red-soft); }
+  .done .cnt { display:inline-block; margin-top:12px; padding:4px 14px; border-radius:999px; background:var(--amber-soft); border:1px solid var(--amber-line);
+               color:var(--amber-ink); font-size:17px; font-weight:900; }
   @media (max-width:360px) { .hero .hloc { font-size:42px; } .route .rb b { font-size:28px; } .pn { font-size:19px; } .big { font-size:18px; } }
 </style>
 </head>
@@ -194,7 +213,8 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-01a';   // 12/1 a: 홈 화면 앱 설치(manifest-move.json · 파란 '이동' 아이콘) — 화면 동작은 11/24c 그대로
+var VERSION = '2026-12-11a';   // 12/11 a: 1단만 QR · 자리 화면에서 바로 박스 수 · 재고X면 2·3단 추천(같은 LOT/LOT 바뀜/재고 없음) · 2·3단 QR은 보기만
+                               // 12/1 a: 홈 화면 앱 설치(manifest-move.json · 파란 '이동' 아이콘)
 var CFG = window.MEDI_MOVE_CONFIG || {};
 var ROWS = ['I', 'J', 'K', 'L', 'M', 'N', 'E'];
 var K = { worker: 'mm_worker', pin: 'mm_pin', outbox: 'mm_outbox', cache: 'mm_cache', gone: 'mm_cancelled', pend: 'mm_pending_move' };
@@ -549,26 +569,181 @@ function recLine(r) {
     (can ? '<button class="small" onclick="cancelRec(\'' + esc(r.id) + '\')">취소</button>' : '') + '</div>';
 }
 
-function viewLoc(p) {
-  var rows = stockAt(p.full);
+// ---- 2026-12-11 김문수 님 "1단만 QR 재고이동 — 1단 재고가 없으면 같은 LOT이 있는 2·3단 재고를 추천, 같은 LOT인지·LOT이 바뀌는지·
+//      이동할 재고가 없는지 알려 주고, 휴대폰은 최대한 간편하게" (QR은 칸마다 1단 하나만 붙임)
+//   1단 QR → 이 화면에서 바로 박스 수 (다 꺼냈으면 [재고X]) → [저장]
+//   재고X로 저장하면 바로 '위에서 내릴 파레트' 상자 → [✓ 내렸어요] 한 번 → 아래 '오늘 내 이동' 목록에 쌓임 → 다 하면 [보내기] 한 번
+//   빈 1단을 찍으면 처음부터 '위에서 내릴 파레트' 상자. 2·3단 QR(예전 라벨)은 재고 보기만.
+//   (다른 자리로 옮기기 · Picking에서 되돌리기 화면은 코드만 남기고 버튼은 뺌 — 다시 쓰려면 viewLoc에 버튼만 넣으면 됨)
+function hhmm(t) { return String(t || '').slice(11, 16); }
+// 오늘 이 1단 자리의 휴대폰 기록 (시각 순): 다 꺼냄(재고X) · 2·3단에서 내림 · (옛 기능) 이 자리 파레트를 다른 데로
+function dayEvents(full) {
+  return liveLog().filter(function (r) { return (r.kind === 'pick' && r.loc === full) || (r.kind === 'bulk' && (r.to === full || r.from === full)); })
+    .sort(function (a, b) { return String(a.time) < String(b.time) ? -1 : String(a.time) > String(b.time) ? 1 : 0; });
+}
+// 빈 1단에 원래 있던 품목 — 업무허브가 재고 현황과 같이 보내는 수량 0 줄(12/11, level1-owner.json). 없으면 ''
+function hintOwner(full) {
+  var h = S.data.stock.filter(function (r) { return r.loc === full && r.code && !(r.avail > 0) && !(r.stock > 0); })[0];
+  return h ? h.code : '';
+}
+// 지금 이 1단: stock(재고 현황대로) · refilled(오늘 2·3단에서 내린 파레트) · empty(오늘 다 꺼냈거나 재고 현황에 빈 자리)
+function state1(p) {
+  var rows = stockAt(p.full), last = null, lastIn = null;
+  dayEvents(p.full).forEach(function (r) {
+    if (r.kind === 'bulk' && r.to === p.full) { last = r; lastIn = r; }
+    else if (r.kind === 'bulk') last = { kind: 'out', code: r.code, time: r.time };
+    else if (r.empty) last = r;
+  });
+  if (last && last.kind !== 'bulk') return { mode: 'empty', code: last.code, rows: [], since: last.time, lastIn: lastIn };
+  if (last) {
+    var pal = stockAt(last.from).filter(function (r) { return r.code === last.code; });
+    return { mode: 'refilled', code: last.code, rows: pal.length ? pal : rows, src: last.from, since: last.time, lastIn: lastIn };
+  }
+  if (rows.length) return { mode: 'stock', code: '', rows: rows, lastIn: null };
+  return { mode: 'empty', code: hintOwner(p.full), rows: [], since: '', lastIn: null };
+}
+// 비운 1단의 LOT — 오늘 내린 파레트가 있었으면 그 LOT, 아니면 재고 현황의 1단 LOT, 그것도 없으면 피킹존 LOT
+function refLots(full, code, st) {
+  var o = {}, from = '1단';
+  function add(rows) { rows.forEach(function (r) { if (r.code === code && r.lot && !o[r.lot]) o[r.lot] = { lot: r.lot, exp: r.exp }; }); }
+  if (st && st.lastIn) add(stockAt(st.lastIn.from));
+  if (!Object.keys(o).length) add(stockAt(full));
+  if (!Object.keys(o).length) {
+    var pk = pickLots(code);
+    Object.keys(pk).forEach(function (l) { if (l) o[l] = { lot: l, exp: pk[l].exp }; });
+    from = '피킹존';
+  }
+  return { lots: o, from: from };
+}
+// 내릴 파레트 추천: 같은 LOT(덜 찬 파레트 먼저) → 없으면 유통기한 빠른 LOT → 없으면 '내릴 재고 없음'. 오늘 이미 내린 파레트는 뺌
+function refillPlan(full, code, st) {
+  var ref = refLots(full, code, st), has = Object.keys(ref.lots).length;
+  var list = candidates(code, full).filter(function (c) { return !c.used; });
+  var same = list.filter(function (c) { return ref.lots[c.lot]; });
+  var R = { ref: ref, list: list };
+  if (same.length) {
+    R.state = 'same'; R.c = same[0];
+    R.earlier = list.filter(function (c) { return !ref.lots[c.lot] && (c.exp || '9999') < (R.c.exp || '9999'); })[0] || null;
+  } else if (list.length) { R.state = has ? 'change' : 'free'; R.c = list[0]; }
+  else R.state = 'none';
+  return R;
+}
+function refillBox(full, code, st) {
+  var R = refillPlan(full, code, st), it = itemOf(code);
+  var refChips = Object.keys(R.ref.lots).map(function (l) { return lotChips(l, R.ref.lots[l].exp); }).join('');
+  if (R.state === 'none') {
+    return '<div class="rf none"><div class="rft">✖ 내릴 재고가 없어요</div><div class="pn">' + esc(it.name) + '</div>' +
+      '<div class="rfs">2·3단에 이 품목이 없어요 — 사무실에 알려 주세요</div></div>' +
+      bigBtn('alt', "startRefill('" + esc(code) + "')", '↕', '다른 자리에서 내렸어요', '자리를 직접 넣기');
+  }
+  var c = R.c, per = it.per, lv = (parseLoc(c.loc) || {}).level;
+  var title = R.state === 'same' ? '⬇ 같은 LOT을 내리세요' : R.state === 'change' ? '⚠ LOT이 바뀌어요' : '⬇ 이 파레트를 내리세요';
+  var h = '<div class="rf ' + (R.state === 'change' ? 'change' : 'same') + '"><div class="rft">' + title + '</div><div class="pn">' + esc(it.name) + '</div>';
+  h += '<div class="rfw">' + lc(c.loc, 'xl') + (lv ? ' ' + lvTag(lv) : '') + ' <span class="ra">→</span> ' + lc(full, 'xl') + '</div>';
+  if (R.state === 'change') {
+    h += '<div class="rfl"><span class="mk">지금 LOT (' + esc(R.ref.from) + ')</span>' + refChips + '</div>' +
+      '<div class="rfl"><span class="mk">새 LOT (내릴 파레트)</span>' + lotChips(c.lot, c.exp) + '</div>';
+  } else h += lotChips(c.lot, c.exp);
+  h += '<div class="qty"><b>' + n(c.avail) + '</b>개' + (per ? ' · 약 ' + Math.ceil(c.avail / per) + '박스' : '') + '</div>';
+  if (R.state === 'change') h += '<div class="rfe">같은 LOT이 Bulk에 없어요 — 피킹존에서 LOT이 섞이지 않게 주의해 주세요</div>';
+  if (R.earlier) h += '<div class="rfe">유통기한이 더 빠른 LOT도 있어요: ' + esc(shortOf(R.earlier.loc)) + ' · LOT ' + esc(R.earlier.lot) +
+    (R.earlier.exp ? ' (' + esc(R.earlier.exp) + ')' : '') + '</div>';
+  h += '</div>';
+  h += bigBtn('huge', "saveDown('" + esc(c.loc) + "','" + esc(code) + "')", '✓', '내렸어요', esc(shortOf(c.loc)) + ' → ' + esc(shortOf(full)) + ' 파레트');
+  h += bigBtn('alt', "startRefill('" + esc(code) + "')", '↕', '다른 파레트를 내렸어요');
+  return h;
+}
+function saveDown(src, code) {
+  var p = parseLoc(S.loc);
+  if (!p) return;
+  if (S.view === 'done') { clearInterval(S.doneTimer); S.done = null; }
+  send({ kind: 'bulk', from: src, to: p.full, code: code, name: itemOf(code).name });
+}
+function openLoc(short) {
+  var p = parseLoc(short);
+  if (!p) return;
+  S.loc = p.short; S.view = 'loc'; S.form = null; S.msg = null;
+  try { history.replaceState(null, '', '?loc=' + p.short); } catch (e) {}
+  render();
+}
+// 2·3단 QR (예전 라벨에 붙은 것) → 재고 보기만 + 그 칸 1단 열기
+function viewUpper(p) {
   var h = stockCard(p);
-  // 11/24 피킹존에 다른 LOT이 있으면 [Picking으로 꺼냈어요] 위에 빨간 경고 (품목이 여럿이면 품목마다)
-  var codes = uniq(rows.map(function (r) { return r.code; }));
-  codes.forEach(function (c) { h += mixWarn(p.full, c, codes.length > 1); });
-  // 11/23 첫 화면 단순하게: 가장 많이 쓰는 [Picking으로 꺼냈어요]만 아주 크게, 나머지는 아래 '다른 작업'에 작게
-  h += bigBtn('huge', 'startPick()', '📦', 'Picking으로 꺼냈어요');
-  h += '<div class="others"><div class="oh">다른 작업</div>' +
-    bigBtn('alt', 'startRefill()', '⬇', '2·3단 파레트를 여기로 내렸어요') +
-    (rows.length ? bigBtn('alt', 'startMoveTo()', '➡', '이 자리 파레트를 다른 자리로', '넣은 자리 QR 찍기') : '') +
-    bigBtn('alt', 'startBack()', '↩', 'Picking에서 여기로 되돌려 넣었어요', '피킹존 자리 없을 때') + '</div>';
-  var recs = todayAt(p.full);
+  h += '<div class="warn">재고이동은 <b>1단 QR</b>로 해요. 여기(' + p.level + '단)는 재고 보기만 돼요.</div>';
+  h += bigBtn('alt', "openLoc('" + p.row + '1-' + p.bay + "')", '⬇', p.row + '1-' + pad(p.bay) + ' (1단) 열기');
+  return h;
+}
+// 1단 재고 카드 + 박스 수 + [재고X] + [저장]
+function pickPart(p, st) {
+  var codes = uniq(st.rows.map(function (r) { return r.code; }));
+  if (!codes.length && st.code) codes = [st.code];   // 내린 파레트가 재고 현황에 안 보일 때 (현황이 이미 바뀜 등)
+  var f = S.form;
+  if (!f || f.kind !== 'pick' || f.loc !== p.full || f.mode !== st.mode) {
+    f = S.form = { kind: 'pick', loc: p.full, mode: st.mode, codes: codes, code: codes.length === 1 ? codes[0] : '', boxes: '', units: '', unitsOn: false, empty: false };
+  }
+  var it = f.code ? itemOf(f.code) : null;
+  var mine = st.rows.filter(function (r) { return r.code === f.code; });
+  S._avail = mine.reduce(function (a, r) { return a + r.avail; }, 0);
+  S._per = it ? it.per : 0;
+  var h = '<div class="card"><h3>📦 지금 이 자리' + (S.data.stockTime ? ' <span class="when">' + esc(String(S.data.stockTime).slice(5, 16).replace('T', ' ')) + ' 재고 현황 기준</span>' : '') + '</h3>';
+  if (st.mode === 'refilled') h += '<div class="ok" style="font-size:15px;margin:0 0 8px">오늘 ' + esc(hhmm(st.since)) + ' ' + lc(st.src) + '에서 내린 파레트예요</div>';
+  if (codes.length > 1) {
+    h += '<p class="sub">이 자리에 품목이 여러 개예요. 꺼낸 품목을 눌러 주세요</p>';
+    codes.forEach(function (c) {
+      var rr = st.rows.filter(function (r) { return r.code === c; }), q = rr.reduce(function (a, r) { return a + r.avail; }, 0);
+      h += '<button class="cand' + (c === f.code ? ' sel' : '') + '" onclick="S.form.code=\'' + esc(c) + '\';S.form.boxes=\'\';S.form.empty=false;render()">' +
+        prodHead(c, itemOf(c).name) + rr.map(function (r) { return lotChips(r.lot, r.exp); }).join('') + '<div class="qty"><b>' + n(q) + '</b>개</div></button>';
+    });
+  } else {
+    h += '<div class="prod">' + prodHead(f.code, it.name) + mine.map(function (r) { return lotChips(r.lot, r.exp); }).join('') +
+      '<div class="qty"><b>' + n(S._avail) + '</b>개' + (S._per ? ' · 약 ' + Math.ceil(S._avail / S._per) + '박스 <span class="sub">(박스당 ' + S._per + ')</span>' : '') + '</div></div>';
+  }
+  h += '</div>';
+  if (!f.code) return h;
+  h += mixWarn(st.mode === 'refilled' ? st.src : p.full, f.code, false);   // 11/24 피킹존에 다른 LOT이면 빨간 경고 (막지는 않음)
+  h += '<div class="card"><h3>Picking으로 꺼낸 박스 수</h3>';
+  if (!f.empty) {
+    h += boxPad(f);
+    h += f.unitsOn
+      ? '<p>낱개 수량 (박스로 안 맞을 때만)</p><input type="number" inputmode="numeric" id="fUnits" value="' + esc(f.units) + '" oninput="S.form.units=this.value;sumUpd()" placeholder="개">'
+      : '<button class="small" style="margin-top:8px" onclick="S.form.unitsOn=true;render()">낱개 수량으로 넣기</button>';
+  }
+  h += '<button class="emptyBtn' + (f.empty ? ' on' : '') + '" onclick="S.form.empty=!S.form.empty;S.form.boxes=\'\';S.form.units=\'\';S.form.typeBoxes=false;render()">' +
+    (f.empty ? '✓ 다 꺼냄 · 이 자리 비었어요 (재고X)' : '🚫 다 꺼냈어요 · 이 자리 비었어요 (재고X)') + '</button>';
+  h += '<div id="fSum"></div></div>';
+  var ready = (parseInt(f.boxes || '0', 10) || 0) > 0 || (parseInt(f.units || '0', 10) || 0) > 0 || f.empty;
+  h += bigBtn(ready ? 'huge' : 'huge off', 'savePick()', '✓', saveLabel(f)).replace('<button ', '<button id="saveBtn" ');
+  setTimeout(sumUpd, 0);
+  return h;
+}
+function viewLoc(p) {
+  if (p.level !== 1) return viewUpper(p) + locTail(p);
+  var st = state1(p), h = '';
+  if (st.mode === 'empty') {
+    var code = st.code || (S.ec && S.ec.loc === p.full ? S.ec.code : '');
+    h += '<div class="card"><h3>📦 지금 이 자리 <span class="tag bad">비었어요</span></h3><div class="sub">' +
+      (st.since ? '오늘 ' + esc(hhmm(st.since)) + ' 다 꺼냄 (재고X)' : '재고 현황에 빈 자리예요') + '</div>';
+    if (!st.code) {   // 원래 있던 품목을 모름 → 고르기
+      var list = (S.data.items || []).slice().sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+      h += '<p>원래 있던 품목을 골라 주세요</p><select onchange="S.ec={loc:\'' + esc(p.full) + '\',code:this.value};render()"><option value="">— 품목 고르기 —</option>';
+      list.forEach(function (x) { h += '<option value="' + esc(x.code) + '"' + (x.code === code ? ' selected' : '') + '>' + esc(x.name) + ' (' + esc(x.code) + ')</option>'; });
+      h += '</select>';
+    }
+    h += '</div>';
+    if (code) h += refillBox(p.full, code, st);
+  } else h += pickPart(p, st);
+  return h + locTail(p);
+}
+function locTail(p) {
+  // 내 '아직 안 보낸' 기록은 아래 '오늘 내 이동'에 이미 나오니 여기서는 뺌 (같은 줄 두 번 안 보이게)
+  var h = '', recs = todayAt(p.full).filter(function (r) { return !(r.worker === S.worker && (r.status === '새로' || r.status === '보내는 중')); });
   if (recs.length) {
     h += '<div class="card"><h3>🕘 오늘 이 자리 기록</h3>';
     recs.forEach(function (r) { h += recLine(r); });
     h += '</div>';
   }
-  h += bigBtn('gray', 'S.view=\'choose\';S.msg=null;render()', '🔎', '다른 자리 고르기 · 오늘 내 기록');
   h += myCard();
+  h += bigBtn('gray', 'S.view=\'choose\';S.msg=null;render()', '🔎', 'QR이 안 찍힐 때 · 자리 고르기');
   return h;
 }
 
@@ -686,10 +861,10 @@ function sumUpd() {
       (per && b && Math.ceil(S._avail / per) !== b ? ' (재고 현황으로는 ' + Math.ceil(S._avail / per) + '박스예요. 다시 세어 보기)' : '') + '</div>';
   else if (!f.empty && S._avail && q > S._avail) h += '<div class="warn">재고 현황(' + n(S._avail) + '개)보다 많아요. 다 꺼냈으면 재고X를 눌러 주세요.</div>';
   el.innerHTML = h;
-  var sb = document.querySelector('.big.huge');   // 11/23 직접 넣기로 숫자를 칠 때도 저장 단추 글이 따라가게
-  if (sb && (S.view === 'pick' || S.view === 'back')) {
+  var sb = $('saveBtn') || document.querySelector('.big.huge');   // 11/23 직접 넣기로 숫자를 칠 때도 저장 단추 글이 따라가게 (12/11 자리 화면도)
+  if (sb && (S.view === 'pick' || S.view === 'back' || S.view === 'loc')) {
     var bx = sb.querySelector('.bx'); if (bx && bx.firstChild) bx.firstChild.textContent = saveLabel(f);
-    sb.classList.toggle('off', !(b > 0 || u > 0 || (S.view === 'pick' && f.empty)));
+    sb.classList.toggle('off', !(b > 0 || u > 0 || ((S.view === 'pick' || S.view === 'loc') && f.empty)));
   }
 }
 function savePick() {
@@ -704,11 +879,12 @@ function savePick() {
 }
 
 // ---- 2·3단 파레트를 여기로 내림 (Bulk끼리)
-function startRefill() {
+function startRefill(code) {   // 12/11 code: 추천 상자에서 [다른 파레트를 내렸어요] → 그 품목으로 바로
   var p = parseLoc(S.loc);
-  var codes = uniq(stockAt(p.full).map(function (r) { return r.code; }));
+  if (S.view === 'done') { clearInterval(S.doneTimer); S.done = null; }
+  var codes = code ? [code] : uniq(stockAt(p.full).map(function (r) { return r.code; }));
   liveLog().forEach(function (r) { if (r.kind === 'pick' && r.loc === p.full && r.empty && codes.indexOf(r.code) < 0) codes.push(r.code); });
-  S.form = { kind: 'bulk', codes: codes, code: codes.length === 1 ? codes[0] : '', from: '', typed: '' };
+  S.form = { kind: 'bulk', codes: codes, code: code || (codes.length === 1 ? codes[0] : ''), from: '', typed: '' };
   S.view = 'refill'; S.msg = null; render();
 }
 function viewRefill(p) {
@@ -850,7 +1026,9 @@ function send(rec) {
   clearInterval(S.doneTimer);
   S.doneTimer = setInterval(function () {
     if (S.view !== 'done' || !S.done) { clearInterval(S.doneTimer); return; }
-    if (Date.now() - S.done.at >= 10000) doneBack(); else render();
+    if (Date.now() - S.done.at < 10000) { render(); return; }
+    // 12/11 재고X로 저장했으면 '위에서 내릴 파레트' 상자가 있으니 저절로 넘어가지 않음 ([취소] 단추만 없앰)
+    if (needDown(S.done.rec)) { clearInterval(S.doneTimer); render(); } else doneBack();
   }, 1000);
   flush();
 }
@@ -858,18 +1036,27 @@ function doneWhat(r) {
   var cnt = (r.boxes ? r.boxes + '박스' : '') + (r.units ? ' ' + n(r.units) + '개' : '');
   var per = itemOf(r.code).per, q = r.units ? r.units : (r.boxes && per ? r.boxes * per : 0);
   if (q && !r.units) cnt += ' (' + n(q) + '개)';
-  if (r.kind === 'pick') return { route: lc(r.loc, 'xl') + ' → <span class="lc pk xl">Picking</span>', cnt: cnt + (r.empty ? ' · 재고X' : '') };
+  if (r.kind === 'pick') return { route: lc(r.loc, 'xl') + ' → <span class="lc pk xl">Picking</span>', cnt: cnt + (r.empty ? (cnt ? ' · ' : '') + '재고X (다 꺼냄)' : '') };
   if (r.kind === 'back') return { route: '<span class="lc pk xl">Picking</span> → ' + lc(r.loc, 'xl'), cnt: cnt };
   return { route: lc(r.from, 'xl') + ' → ' + lc(r.to, 'xl'), cnt: '파레트 통째로' };
 }
+function needDown(r) { return !!(r && r.kind === 'pick' && r.empty); }
 function viewDone() {
   var r = S.done.rec, w = doneWhat(r), left = Math.max(0, 10 - Math.floor((Date.now() - S.done.at) / 1000));
-  return '<div class="card done"><div class="dk">✓</div><div class="dt">저장했어요</div><div class="dr">' + w.route + '</div>' +
+  var down = needDown(r), un = unsent().length;
+  var h = '<div class="card done"><div class="dk">✓</div><div class="dt">저장했어요</div><div class="dr">' + w.route + '</div>' +
     '<div class="dn">' + esc(r.name || itemOf(r.code).name) + (w.cnt ? ' · ' + esc(w.cnt) : '') + '</div>' +
+    // 12/11 김문수 님 "오전 재고보충은 10가지 넘게 — 하나씩 저장하면 아래 목록에 쌓이고 한 번에 보내기" → 지금 몇 건째인지 크게
+    (un ? '<div class="cnt">📋 보낼 목록 ' + un + '건째</div>' : '') +
     (S.done.offline ? '<div class="warn">인터넷이 안 돼서 휴대폰에 저장했어요 — 연결되면 보내요</div>' : '') +
-    '<div class="next">📷 다음 자리 QR을 찍으세요</div></div>' +
-    (left > 0 ? bigBtn('gray', 'undoDone()', '↩', '방금 것 취소 (' + left + '초)') : '') +
-    bigBtn('alt', 'doneBack()', '←', '이 자리 화면으로');
+    '<div class="next">' + (down ? '⬇ 이 자리가 비었어요 — 아래 파레트를 1단으로 내려 주세요' : '📷 다음 자리 QR을 찍으세요') + '</div></div>';
+  if (left > 0) h += bigBtn('gray', 'undoDone()', '↩', '방금 것 취소 (' + left + '초)');
+  if (down && S.data) {
+    var p = parseLoc(r.loc);
+    if (p) h += refillBox(p.full, r.code, state1(p));
+    h += bigBtn('gray', 'doneBack()', '⏱', '나중에 내릴게요');
+  } else h += bigBtn('alt', 'doneBack()', '←', '이 자리 화면으로');
+  return h;
 }
 function doneBack() {
   clearInterval(S.doneTimer);

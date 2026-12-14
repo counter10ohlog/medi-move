@@ -75,10 +75,18 @@
   .login input { width:100%; height:56px; font-size:22px; padding:6px 14px; border:1.5px solid #cfd9d5; border-radius:12px; margin:10px 0; font-family:inherit; }
   .login .btn { width:100%; min-height:56px; font-size:19px; background:var(--go); color:#fff; border-color:var(--go); }
   .foot { margin-top:18px; font-size:13px; color:var(--mute); text-align:center; }
+  /* 12/14 b [📥 지금 재고 받기] 결과 — 화면 아래에 떠서 위 칸을 밀지 않음 (stock.html과 같은 방식) */
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); max-width:680px; padding:12px 20px; border-radius:14px; font-size:17px; font-weight:800; box-shadow:var(--sh); display:none; cursor:pointer; z-index:9; }
+  #toast.show { display:block; }
+  #toast.done, #toast.fresh { background:var(--go-soft); color:var(--go-ink); border:1px solid var(--go-line); }
+  #toast.wait { background:var(--blue-soft); color:var(--blue-ink); border:1px solid var(--blue-line); }
+  #toast.fail, #toast.busy, #toast.off { background:var(--amber-soft); color:var(--amber-ink); border:1px solid var(--amber-line); }
+  #toast small { display:block; font-size:14px; font-weight:700; }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<div id="toast" onclick="hideToast()"></div>
 <script src="config.js"></script>
 <script>
 /* 2층 재고이동판 (GitHub Pages floor2.html) — 2026-12-14 Claude Code
@@ -87,7 +95,7 @@
  *   items = 2층 딸깍이 받는 오늘 표([딸깍표]) · board = 5층 업무허브가 보내는 오늘 ⬆ 파일마다 상태([오늘판])
  *   done = 오늘 2층 딸깍 저장 기록([딸깍기록]) · log = 오늘 휴대폰 재고이동 기록([기록])
  * 보기만 함. EMP에 올리는 건 2층 바탕화면 [재고이동 올리기](medi-move-paste.ps1)가 함. */
-var VERSION = 'floor2-2026-12-14a';
+var VERSION = 'floor2-2026-12-14b';   // b: 맨 위 [📥 지금 재고 받기]·재고 현황 시각 (형 "2층 판엔 새로 보기만 있어") · a: 처음
 var CFG = window.MEDI_MOVE_CONFIG || {};
 var K_PIN = 'mm_pin';
 var AUTO_MS = 60000;   // 화면을 보고 있는 동안 1분마다 새로
@@ -197,6 +205,75 @@ function load() {
     render();
   });
 }
+// ---------------------------------------------------------------- [📥 지금 재고 받기] (12/14 b)
+// 재고 조회(stock.html)의 같은 단추와 같은 약속: 구글 웹앱(v9) stockAsk → 5층 업무허브가 20초마다 보고 EMP에서 재고 현황을 받아 올림
+//   → 여기서 4초마다 stockAskState로 결과를 봄. 허브가 75초 넘게 구글에 안 왔으면 = 5층 PC나 허브가 꺼짐
+var RQ = { id: '', state: '', t0: 0, timer: 0 };
+var RQ_LIMIT = 240000;   // 4분 넘게 결과가 없으면 그만 기다림
+function post(b) {
+  if (!CFG.apiUrl) return Promise.reject({ code: 'setup', message: 'config.js에 구글 웹앱 주소가 없어요' });
+  b.pin = S.pin;
+  var slow = new Promise(function (_, rej) { setTimeout(function () { rej(0); }, 20000); });
+  return Promise.race([fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b), redirect: 'follow' }), slow])
+    .then(function (r) { if (!r.ok) throw { code: 'network', message: 'HTTP ' + r.status }; return r.json(); }, function () { throw { code: 'network', message: '인터넷 연결을 확인해 주세요' }; })
+    .then(function (j) { if (!j.ok) throw { code: j.error === 'pin' ? 'pin' : 'server', message: j.error || '오류' }; return j; });
+}
+function rqBusy() { return RQ.state === 'wait' || RQ.state === 'running'; }
+function hubDead(res) { return res.hubAgo == null || res.hubAgo > 75; }
+function askNow() {
+  if (rqBusy()) return;
+  RQ = { id: '', state: 'wait', t0: Date.now(), timer: 0 };
+  showToast('wait', '5층 PC에 재고 받기를 요청했어요', '1~2분 걸려요');
+  render();
+  post({ action: 'stockAsk' }).then(function (res) {
+    if (!res.req) throw { code: 'server', message: '구글 응답이 이상해요' };
+    RQ.id = res.req.id; RQ.state = res.req.state;
+    if (RQ.state === 'wait' && hubDead(res)) return rqEnd('off');
+    render();
+    RQ.timer = setTimeout(rqPoll, 4000);
+  }).catch(function (e) {
+    RQ.state = ''; render();
+    if (e.code === 'pin') { S.pin = ''; lsSet(K_PIN, null); S.pinMsg = '현장 비밀번호가 맞지 않아요. 5층에 물어보세요'; hideToast(); render(); return; }
+    showToast('fail', e.code === 'network' ? '인터넷이 안 돼서 5층 PC에 요청을 못 보냈어요' : '5층 PC에 요청을 못 보냈어요: ' + (e.message || ''));
+  });
+}
+function rqPoll() {
+  if (!RQ.id) return;
+  post({ action: 'stockAskState', id: RQ.id }).then(function (res) {
+    if (!RQ.id) return;
+    var q = res.req;
+    if (!q) return rqEnd('fail', '요청이 사라졌어요 — 다시 눌러 주세요');
+    RQ.state = q.state;
+    if (q.state === 'done' || q.state === 'fresh' || q.state === 'busy' || q.state === 'fail') return rqEnd(q.state, q.msg);
+    if (q.state === 'wait' && (hubDead(res) || Date.now() - RQ.t0 > 60000)) return rqEnd('off');
+    if (Date.now() - RQ.t0 > RQ_LIMIT) return rqEnd('fail', '5층 PC 답이 4분 넘게 없어요');
+    if (q.state === 'running') showToast('wait', '5층 PC가 EMP에서 재고를 받는 중이에요', '1분쯤 걸려요');
+    RQ.timer = setTimeout(rqPoll, 4000);
+  }).catch(function () {
+    if (!RQ.id) return;
+    if (Date.now() - RQ.t0 > RQ_LIMIT) return rqEnd('fail', '인터넷이 끊겨서 결과를 못 받았어요');
+    RQ.timer = setTimeout(rqPoll, 6000);   // 잠깐 끊김 → 조금 뒤 다시
+  });
+}
+function rqEnd(state, msg) {
+  clearTimeout(RQ.timer); RQ = { id: '', state: '', t0: 0, timer: 0 };
+  var dflt = { done: '새 재고 현황을 받았어요', fresh: '방금 받은 재고가 있어서 그대로 보여요', busy: '5층 PC가 바빠서 지금은 못 받았어요', fail: '재고를 못 받았어요',
+               off: '5층 PC(허브)가 답이 없어요 — PC나 허브가 꺼져 있어요' };
+  var sub = state === 'off' ? '밤 10시~아침 6시에는 안 받아요 · 가장 최근 재고를 보여 드려요' : state === 'busy' || state === 'fail' ? '가장 최근 재고를 보여 드려요' : '';
+  showToast(state, msg || dflt[state] || '', sub);
+  setTimeout(load, S.loading ? 3000 : 0);   // 맨 위 '재고 현황' 시각을 새로
+}
+var toastT = 0;
+function showToast(kind, msg, sub) {
+  var el = document.getElementById('toast'); if (!el) return;
+  var icon = kind === 'done' || kind === 'fresh' ? '✓ ' : kind === 'wait' ? '⏳ ' : '⚠ ';
+  el.className = 'show ' + kind;
+  el.innerHTML = icon + esc(msg) + (sub ? '<small>' + esc(sub) + '</small>' : '');
+  clearTimeout(toastT);
+  if (kind !== 'wait') toastT = setTimeout(hideToast, kind === 'done' || kind === 'fresh' ? 8000 : 15000);
+}
+function hideToast() { var el = document.getElementById('toast'); if (el) el.className = ''; clearTimeout(toastT); }
+
 function login() {
   var v = String(document.getElementById('pin').value || '').trim();
   if (!v) return;
@@ -243,8 +320,11 @@ function render() {
     return;
   }
   var d = S.data, M = S.M;
+  var stT = d ? String(d.stockTime || '').replace('T', ' ') : '';
   var h = '<div class="bar"><div class="bt"><b>2층 재고이동판</b><small>5층 업무허브와 구글로 연결 · 보고 있는 동안 1분마다 새로</small></div>' +
     '<a href="stock.html" target="_blank" rel="noopener">🔎 재고 조회</a>' +
+    '<div class="when">재고 현황<b>' + (stT ? (stT.slice(0, 10) === d.today ? stT.slice(11, 16) : stT.slice(5, 16)) : '—') + '</b></div>' +
+    '<button class="btn" onclick="askNow()"' + (rqBusy() ? ' disabled' : '') + '>' + (rqBusy() ? '⏳ 받는 중…' : '📥 지금 재고 받기') + '</button>' +
     '<div class="when">마지막 확인<b>' + (S.got ? clock(S.got) : '—') + '</b></div>' +
     '<button class="btn" onclick="load()"' + (S.loading ? ' disabled' : '') + '>' + (S.loading ? '받는 중…' : '↻ 새로 보기') + '</button></div>';
   if (S.err) h += '<div class="err">' + esc(S.err) + (d ? ' — 아래는 ' + clock(S.got) + '에 받은 것이에요' : '') + '</div>';

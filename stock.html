@@ -177,7 +177,8 @@
  * 재고는 사무실 PC(업무허브)가 EMP [재고 현황]을 받을 때마다 구글 [재고] 시트에 올려 둔 것 (재고이동 화면 index.html과 같은 자료·같은 현장 비밀번호).
  * 자리 이름: 'D2-J2-06-00' = Bulk 선반, 'Picking'·'Picking·기타' = 피킹존(품목·LOT별 합), 'Bulk·…' = Bulk인데 선반 번호가 아닌 자리, '기타·…' = 다른 창고.
  * 받은 자료는 휴대폰에 저장해 두어, 인터넷이 끊겨도 마지막으로 받은 것을 보여 준다. */
-var VERSION = 'stock-2026-12-01b';   // 12/1 b: [📥 지금 재고 받기] = 사무실 PC(허브)에 요청 → 자동화가 안 돌고 EMP가 켜져 있으면 PC가 EMP에서 바로 받아 올림 (구글 웹앱 v9) · 12/1 a: 맨 위 [메디포스트 | 파트너코] 고르기 (파트너코 = 구글 [재고_파트너코], 파트너코 허브 아침 정리가 올림) · 11/30 b: [🔎 검색] 탭(처음 화면) · a: 품목 카드에 피킹존 LOT · Bulk LOT 두 칸 + 화면이 열려 있으면 2분마다 저절로 새 재고 확인
+var VERSION = 'stock-2026-12-14a';   // 12/14 a: 검색에 한글 초성도 (ㅁㅂㅌ → 모비타, 모ㅂㅌ처럼 섞어도 됨)
+// VERSION = 'stock-2026-12-01b';   // 12/1 b: [📥 지금 재고 받기] = 사무실 PC(허브)에 요청 → 자동화가 안 돌고 EMP가 켜져 있으면 PC가 EMP에서 바로 받아 올림 (구글 웹앱 v9) · 12/1 a: 맨 위 [메디포스트 | 파트너코] 고르기 (파트너코 = 구글 [재고_파트너코], 파트너코 허브 아침 정리가 올림) · 11/30 b: [🔎 검색] 탭(처음 화면) · a: 품목 카드에 피킹존 LOT · Bulk LOT 두 칸 + 화면이 열려 있으면 2분마다 저절로 새 재고 확인
 var CFG = window.MEDI_MOVE_CONFIG || {};
 var ROWS = ['I', 'J', 'K', 'L', 'M', 'N', 'E', 'F', 'G', 'H'];   // 12/1 F·G·H = 파트너코 줄
 var K = { pin: 'mm_pin', cache: 'mm_stock_view', old: 'mm_cache', ui: 'mm_stock_ui2', recent: 'mm_stock_recent', owner: 'mm_stock_owner' };   // mm_pin 은 재고이동 화면과 같이 씀 · ui2 = 11/30 검색 탭부터(모두 검색 탭으로 시작) · owner = 12/1 고른 화주
@@ -196,6 +197,26 @@ function $(id) { return document.getElementById(id); }
 function pad(x) { return (x < 10 ? '0' : '') + x; }
 function nowText(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
 function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
+// 12/14 김문수 님 "초성으로도 검색할 수 있게 — 한글 제품 초성" (index.html과 같은 방식). key·q는 norm 한 글
+var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function choOf(s) {
+  var o = ''; s = String(s || '');
+  for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i) - 0xAC00; o += (c >= 0 && c < 11172) ? CHO.charAt(Math.floor(c / 588)) : s.charAt(i); }
+  return o;
+}
+function kHit(key, q) {
+  if (!q || key.indexOf(q) >= 0) return true;
+  if (!/[ㄱ-ㅎ]/.test(q)) return false;
+  var tc = key._cho || choOf(key);
+  for (var i = 0; i + q.length <= key.length; i++) {
+    for (var j = 0; j < q.length; j++) {
+      var c = q.charAt(j);
+      if (!(key.charAt(i + j) === c || (c >= 'ㄱ' && c <= 'ㅎ' && tc.charAt(i + j) === c))) break;
+    }
+    if (j === q.length) return true;
+  }
+  return false;
+}
 
 var UI = lsJson(K.ui, {});
 var AUTO_MS = 120000;   // 화면이 열려 있는 동안 2분마다 구글에서 새 재고가 왔는지 확인 (사무실 PC는 EMP 재고를 받을 때마다 30초 안에 올림)
@@ -569,13 +590,13 @@ function searchList(M, q) {
   var h = '';
   if (!q) {
     var rc = recentList();
-    h += '<div class="card hint"><b>제품 이름을 넣어 보세요</b><br>두 글자만 넣어도 찾아요. 코드 · LOT · 자리(예: E1-09)로도 찾아요.<br>' +
+    h += '<div class="card hint"><b>제품 이름을 넣어 보세요</b><br>두 글자만 넣어도 찾아요. 초성(예: ㅁㅂㅌ) · 코드 · LOT · 자리(예: E1-09)로도 찾아요.<br>' +
       '<span class="sub">찾으면 피킹존 · Bulk에 있는 LOT · 유통기한 · 수량이 바로 나와요.</span></div>';
     if (rc.length) h += '<div class="cnt">최근에 찾은 것</div><div class="rcs">' + rc.map(function (v, i) { return '<button class="rc" onclick="useRecent(' + i + ')">' + esc(v) + '</button>'; }).join('') + '</div>';
     return h;
   }
-  var list = M.items.filter(function (it) { return it.key.indexOf(q) >= 0; });
-  var zero = M.zero.filter(function (x) { return x.key.indexOf(q) >= 0; });
+  var list = M.items.filter(function (it) { return kHit(it.key, q); });
+  var zero = M.zero.filter(function (x) { return kHit(x.key, q); });
   list.sort(function (a, b) { return (b.prod - a.prod) || byName(a, b); });   // 제품 먼저
   h += '<div class="cnt">찾은 품목 ' + n(list.length) + '개' + (zero.length ? ' · 재고 없는 품목 ' + zero.length + '개' : '') +
     ' <span style="font-weight:600">· 수량은 가용(주문에 잡힌 것 뺌) 기준</span></div>';
@@ -590,10 +611,10 @@ function renderList() {
   if (S.view === 'search') {
     h = searchList(M, q);
   } else if (S.view === 'item') {
-    var list = M.items.filter(function (it) { return (S.kind === 'all' || (S.kind === 'prod') === it.prod) && (!q || it.key.indexOf(q) >= 0); });
-    var zero = M.zero.filter(function (x) { return q ? x.key.indexOf(q) >= 0 : false; });
+    var list = M.items.filter(function (it) { return (S.kind === 'all' || (S.kind === 'prod') === it.prod) && (!q || kHit(it.key, q)); });
+    var zero = M.zero.filter(function (x) { return q ? kHit(x.key, q) : false; });
     if (q && !list.length && !zero.length) {   // 고른 종류에 없으면 다른 종류에서도 찾아 줌
-      list = M.items.filter(function (it) { return it.key.indexOf(q) >= 0; });
+      list = M.items.filter(function (it) { return kHit(it.key, q); });
       if (list.length) h += '<div class="cnt">고른 종류에는 없어서 전체에서 찾았어요</div>';
     }
     h += '<div class="cnt">' + (q ? '찾은 품목 ' : '품목 ') + n(list.length) + '개' + (zero.length ? ' · 재고 없는 품목 ' + zero.length + '개' : '') +
@@ -607,7 +628,7 @@ function renderList() {
     }
   } else {
     var row = M.rowOrder.indexOf(S.row) >= 0 ? S.row : M.rowOrder[0];
-    var pl = M.locs.filter(function (P) { return q ? P.key.indexOf(q) >= 0 : P.row === row; });
+    var pl = M.locs.filter(function (P) { return q ? kHit(P.key, q) : P.row === row; });
     h += '<div class="cnt">' + (q ? '찾은 자리 ' : esc(row || '') + (row === '기타' ? ' (선반 번호가 아닌 자리) ' : '줄 ')) + n(pl.length) + '곳 · Bulk만 (피킹존은 품목별에서)</div>';
     pl.forEach(function (P) { h += placeCard(P); });
     if (!pl.length) h += '<div class="empty">' + (q ? '찾는 자리가 없어요' : '재고가 있는 자리가 없어요') + '</div>';

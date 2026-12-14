@@ -94,6 +94,9 @@
   .step button { width:60px; height:60px; border-radius:14px; border:1.5px solid #d3ddd9; background:#fff; font-size:30px; font-weight:800; color:var(--ink); }
   .step input[type=number] { width:120px; flex:none; height:60px; padding:0; text-align:center; font-size:30px; font-weight:900; border:2px solid var(--go-line); border-radius:14px; color:var(--ink); background:#fff; }
   .step span { font-size:18px; font-weight:700; }
+  .pq { margin:6px 0 4px; } .pql { display:flex; flex-direction:column; gap:6px; margin:6px 0 4px; max-height:420px; overflow-y:auto; }
+  .pql button { text-align:left; min-height:48px; padding:8px 12px; border-radius:10px; border:1px solid #d3ddd9; background:#fff; font-size:16px; font-weight:700; color:var(--ink); }
+  .pql button small { display:block; font-size:13px; font-weight:600; color:#6b7a75; }
   input[type=text], input[type=number], input[type=password], select { width:100%; height:54px; font-size:19px; padding:6px 12px; border:1.5px solid #cfd9d5; border-radius:12px; background:#fff; color:var(--ink); font-family:inherit; }
   input:focus, select:focus { outline:none; border-color:var(--go); box-shadow:0 0 0 3px var(--go-soft); }
   label.chk { display:flex; gap:12px; align-items:center; padding:14px; border:1.5px solid #cfd9d5; border-radius:12px; margin:12px 0; font-weight:800; background:#fff; }
@@ -216,7 +219,8 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-14b';   // 12/14 b: 1단 자리 화면에 [↩ Bulk로 이동하기] 단추 다시 (피킹존에 둘 자리가 없을 때) · [보내기] 확인 창에 품목 목록 + 'EMP 등록할까요?'
+var VERSION = '2026-12-14c';   // 12/14 c: 빈 남는 자리(같은 품목의 원래 1단 자리가 따로 있음)는 그 품목 대신 품목 목록 · 원래 자리도 [다른 제품 넣기] · 품목 찾기 초성 검색(ㅁㅂㅌ)
+                               // 12/14 b: 1단 자리 화면에 [↩ Bulk로 이동하기] 단추 다시 (피킹존에 둘 자리가 없을 때) · [보내기] 확인 창에 품목 목록 + 'EMP 등록할까요?'
                                // 12/14 a: 위 [🕘 오늘 내역] — 오늘 모든 이동을 시간대별로(구글 기록이라 다른 앱으로 열어도 보임)
                                // 12/11 a: 1단만 QR · 자리 화면에서 바로 박스 수 · 재고X면 2·3단 추천(같은 LOT/LOT 바뀜/재고 없음) · 2·3단 QR은 보기만
                                // 12/1 a: 홈 화면 앱 설치(manifest-move.json · 파란 '이동' 아이콘)
@@ -378,6 +382,28 @@ document.addEventListener('visibilitychange', function () {
 });
 
 // ---------------------------------------------------------------- 자료 계산
+// 12/14 김문수 님 "초성으로도 검색할 수 있게 — 한글 제품 초성" (ㅁㅂㅌ → 모비타). 초성과 글자를 섞어 쳐도 됨 (모ㅂㅌ)
+var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function choOf(s) {
+  var o = ''; s = String(s || '');
+  for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i) - 0xAC00; o += (c >= 0 && c < 11172) ? CHO.charAt(Math.floor(c / 588)) : s.charAt(i); }
+  return o;
+}
+function qNorm(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ''); }
+function qMatch(text, q) {
+  var t = qNorm(text), k = qNorm(q);
+  if (!k || t.indexOf(k) >= 0) return true;
+  if (!/[ㄱ-ㅎ]/.test(k)) return false;
+  var tc = choOf(t);
+  for (var i = 0; i + k.length <= t.length; i++) {
+    for (var j = 0; j < k.length; j++) {
+      var c = k.charAt(j);
+      if (!(t.charAt(i + j) === c || (c >= 'ㄱ' && c <= 'ㅎ' && tc.charAt(i + j) === c))) break;
+    }
+    if (j === k.length) return true;
+  }
+  return false;
+}
 function itemOf(code) {
   var it = ((S.data && S.data.items) || []).filter(function (x) { return x.code === code; })[0];
   return it || { code: code, name: code, per: 0 };
@@ -593,6 +619,36 @@ function hintOwner(full) {
   var h = S.data.stock.filter(function (r) { return r.loc === full && r.code && !(r.avail > 0) && !(r.stock > 0); })[0];
   return h ? h.code : '';
 }
+// 12/14 김문수 님 "1단에 같은 제품이 또 있으면 오래전부터 있던 자리가 원래 자리 — 나머지 자리가 비면 그 제품을 다시 가리키지 말고 목록을 줘서 고르게"
+//   업무허브가 보내는 남는 자리 표시 줄: 품목코드 칸이 빈 0개 줄, 이름 '남는 자리', lot = 원래 자리가 따로 있는 품목, exp = 원래 자리 (예: L1-10)
+function spareOf(full) {
+  var r = S.data.stock.filter(function (x) { return x.loc === full && !x.code && x.name === '남는 자리'; })[0];
+  return r ? { code: String(r.lot), base: String(r.exp) } : null;
+}
+// 넣을 품목 고르기 — 검색(이름·코드·초성) + 목록 단추. 위(2·3단) 파레트가 있는 품목 먼저
+function pickList(full) {
+  var q = S.pq && S.pq.loc === full ? S.pq.q : '', up = {};
+  S.data.stock.forEach(function (r) { var p = parseLoc(r.loc); if (p && p.level > 1 && r.code && r.avail > 0) up[r.code] = (up[r.code] || 0) + 1; });
+  var list = (S.data.items || []).filter(function (x) { return qMatch(x.name, q) || qMatch(x.code, q); })
+    .sort(function (a, b) { return (up[b.code] ? 1 : 0) - (up[a.code] ? 1 : 0) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); });
+  if (!list.length) return '<p class="muted">찾는 품목이 없어요</p>';
+  var h = '';
+  list.slice(0, 40).forEach(function (x) {
+    h += '<button onclick="S.ec={loc:\'' + esc(full) + '\',code:\'' + esc(x.code) + '\'};S.pq=null;render()">' + esc(x.name) +
+      '<small>' + esc(x.code) + (up[x.code] ? ' · ⬆ 위 파레트 ' + up[x.code] + '곳' : ' · 위 파레트 없음') + '</small></button>';
+  });
+  if (list.length > 40) h += '<p class="muted">… ' + (list.length - 40) + '개 더 — 이름·초성으로 찾아 주세요</p>';
+  return h;
+}
+function itemPicker(full, prompt) {
+  var q = S.pq && S.pq.loc === full ? S.pq.q : '';
+  return '<p>' + esc(prompt) + '</p><input type="text" class="pq" id="pq" value="' + esc(q) + '" placeholder="🔎 이름·초성으로 찾기 (예: ㅁㅂㅌ)" autocomplete="off" enterkeyhint="search"' +
+    ' oninput="S.pq={loc:\'' + esc(full) + '\',q:this.value};document.getElementById(\'pqList\').innerHTML=pickList(\'' + esc(full) + '\')">' +
+    '<div class="pql" id="pqList">' + pickList(full) + '</div>';
+}
+function otherBtn(full, fromDone) {
+  return '<button class="backbtn" onclick="S.ec={loc:\'' + esc(full) + '\',code:\'\',other:true};S.pq=null;' + (fromDone ? 'doneBack()' : 'render()') + '">🔄 다른 제품을 넣을 건가요? <span style="font-weight:600;font-size:14px">품목 고르기</span></button>';
+}
 // 지금 이 1단: stock(재고 현황대로) · refilled(오늘 2·3단에서 내린 파레트) · empty(오늘 다 꺼냈거나 재고 현황에 빈 자리)
 function state1(p) {
   var rows = stockAt(p.full), last = null, lastIn = null;
@@ -727,17 +783,19 @@ function viewLoc(p) {
   if (p.level !== 1) return viewUpper(p) + locTail(p);
   var st = state1(p), h = '';
   if (st.mode === 'empty') {
-    var code = st.code || (S.ec && S.ec.loc === p.full ? S.ec.code : '');
+    // 12/14: 원래 품목을 모름 · 남는 자리 · [다른 제품 넣기]를 누름 → 품목 고르기. 고른 품목(S.ec)이 있으면 그 품목의 위 파레트 추천
+    var sp = spareOf(p.full), ec = S.ec && S.ec.loc === p.full ? S.ec : null;
+    var picking = !st.code || !!sp || !!(ec && ec.other);
+    var code = ec && ec.code ? ec.code : (picking ? '' : st.code);
     h += '<div class="card"><h3>📦 지금 이 자리 <span class="tag bad">비었어요</span></h3><div class="sub">' +
       (st.since ? '오늘 ' + esc(hhmm(st.since)) + ' 다 꺼냄 (재고X)' : '재고 현황에 빈 자리예요') + '</div>';
-    if (!st.code) {   // 원래 있던 품목을 모름 → 고르기
-      var list = (S.data.items || []).slice().sort(function (a, b) { return a.name < b.name ? -1 : 1; });
-      h += '<p>원래 있던 품목을 골라 주세요</p><select onchange="S.ec={loc:\'' + esc(p.full) + '\',code:this.value};render()"><option value="">— 품목 고르기 —</option>';
-      list.forEach(function (x) { h += '<option value="' + esc(x.code) + '"' + (x.code === code ? ' selected' : '') + '>' + esc(x.name) + ' (' + esc(x.code) + ')</option>'; });
-      h += '</select>';
-    }
+    if (sp) h += '<div class="sub">남는 자리예요 · ' + esc(itemOf(sp.code).name) + '의 원래 자리는 <b>' + esc(sp.base) + '</b> — 여기는 다른 품목을 넣어도 돼요</div>';
+    if (ec && ec.other && st.code && !sp) h += '<button class="small" onclick="S.ec=null;S.pq=null;render()">← 원래 품목(' + esc(itemOf(st.code).name) + ')으로</button>';
+    if (picking && !code) h += itemPicker(p.full, st.code && !sp ? '넣을 다른 품목을 골라 주세요' : '이 자리에 넣을 품목을 골라 주세요');
+    if (picking && code) h += '<p>넣을 품목: <b>' + esc(itemOf(code).name) + '</b> <button class="small" onclick="S.ec={loc:\'' + esc(p.full) + '\',code:\'\',other:true};render()">다른 품목 고르기</button></p>';
     h += '</div>';
     if (code) h += refillBox(p.full, code, st);
+    if (code && !picking) h += otherBtn(p.full);
   } else h += pickPart(p, st);
   // 12/14 김문수 님 "재고이동을 많이 해서 자리가 없으면 다시 Bulk로 가져다 놓을 때가 있어 — QR 찍으면 작고 잘 보이는 색으로 [Bulk로 이동하기] 단추 하나"
   h += '<button class="backbtn" onclick="startBack()">↩ Bulk로 이동하기 <span style="font-weight:600;font-size:14px">(피킹존에 자리 없을 때)</span></button>';
@@ -1085,16 +1143,19 @@ function needDown(r) { return !!(r && r.kind === 'pick' && r.empty); }
 function viewDone() {
   var r = S.done.rec, w = doneWhat(r), left = Math.max(0, 10 - Math.floor((Date.now() - S.done.at) / 1000));
   var down = needDown(r), un = unsent().length;
+  var dp = down && S.data ? parseLoc(r.loc) : null, dsp = dp ? spareOf(dp.full) : null;   // 12/14 남는 자리면 같은 품목 대신 품목 고르기
   var h = '<div class="card done"><div class="dk">✓</div><div class="dt">저장했어요</div><div class="dr">' + w.route + '</div>' +
     '<div class="dn">' + esc(r.name || itemOf(r.code).name) + (w.cnt ? ' · ' + esc(w.cnt) : '') + '</div>' +
     // 12/11 김문수 님 "오전 재고보충은 10가지 넘게 — 하나씩 저장하면 아래 목록에 쌓이고 한 번에 보내기" → 지금 몇 건째인지 크게
     (un ? '<div class="cnt">📋 보낼 목록 ' + un + '건째</div>' : '') +
     (S.done.offline ? '<div class="warn">인터넷이 안 돼서 휴대폰에 저장했어요 — 연결되면 보내요</div>' : '') +
-    '<div class="next">' + (down ? '⬇ 이 자리가 비었어요 — 아래 파레트를 1단으로 내려 주세요' : '📷 다음 자리 QR을 찍으세요') + '</div></div>';
+    '<div class="next">' + (down ? (dsp ? '⬇ 이 자리가 비었어요 — 남는 자리라 넣을 품목을 골라 주세요' : '⬇ 이 자리가 비었어요 — 아래 파레트를 1단으로 내려 주세요') : '📷 다음 자리 QR을 찍으세요') + '</div></div>';
   if (left > 0) h += bigBtn('gray', 'undoDone()', '↩', '방금 것 취소 (' + left + '초)');
   if (down && S.data) {
-    var p = parseLoc(r.loc);
-    if (p) h += refillBox(p.full, r.code, state1(p));
+    var p = dp;
+    if (p && dsp) h += '<div class="card"><h3>남는 자리예요</h3><div class="sub">' + esc(itemOf(dsp.code).name) + '의 원래 자리는 <b>' + esc(dsp.base) + '</b> — 여기는 다른 품목을 넣어도 돼요</div></div>' +
+      bigBtn('', 'S.ec={loc:\'' + esc(p.full) + '\',code:\'\',other:true};S.pq=null;doneBack()', '📋', '넣을 품목 고르기');
+    else if (p) h += refillBox(p.full, r.code, state1(p)) + otherBtn(p.full, true);
     h += bigBtn('gray', 'doneBack()', '⏱', '나중에 내릴게요');
   } else h += bigBtn('alt', 'doneBack()', '←', '이 자리 화면으로');
   return h;

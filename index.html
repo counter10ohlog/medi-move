@@ -39,6 +39,7 @@
   .who { font-size:14px; color:var(--ink2); text-align:right; line-height:1.5; }
   .who b { color:var(--ink); }
   .who a { color:var(--blue-ink); font-weight:700; text-decoration:none; }
+  .backbtn { display:inline-flex; align-items:center; gap:6px; margin:4px 0 10px; min-height:44px; padding:6px 16px; border-radius:999px; border:1.5px solid var(--blue-ink); background:var(--blue-soft); color:var(--blue-ink); font-size:16px; font-weight:800; }
   .who a.tb { display:inline-block; margin-top:3px; padding:3px 10px; border:1.5px solid var(--blue-ink); border-radius:999px; background:#fff; }
   .hh { margin:12px 0 4px; font-size:15px; font-weight:800; color:var(--ink2); }
   /* 지금 자리 (QR로 연 자리) — 가장 크게 */
@@ -215,7 +216,8 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-14a';   // 12/14 a: 위 [🕘 오늘 내역] — 오늘 모든 이동을 시간대별로(구글 기록이라 다른 앱으로 열어도 보임)
+var VERSION = '2026-12-14b';   // 12/14 b: 1단 자리 화면에 [↩ Bulk로 이동하기] 단추 다시 (피킹존에 둘 자리가 없을 때) · [보내기] 확인 창에 품목 목록 + 'EMP 등록할까요?'
+                               // 12/14 a: 위 [🕘 오늘 내역] — 오늘 모든 이동을 시간대별로(구글 기록이라 다른 앱으로 열어도 보임)
                                // 12/11 a: 1단만 QR · 자리 화면에서 바로 박스 수 · 재고X면 2·3단 추천(같은 LOT/LOT 바뀜/재고 없음) · 2·3단 QR은 보기만
                                // 12/1 a: 홈 화면 앱 설치(manifest-move.json · 파란 '이동' 아이콘)
 var CFG = window.MEDI_MOVE_CONFIG || {};
@@ -579,7 +581,7 @@ function recLine(r) {
 //   1단 QR → 이 화면에서 바로 박스 수 (다 꺼냈으면 [재고X]) → [저장]
 //   재고X로 저장하면 바로 '위에서 내릴 파레트' 상자 → [✓ 내렸어요] 한 번 → 아래 '오늘 내 이동' 목록에 쌓임 → 다 하면 [보내기] 한 번
 //   빈 1단을 찍으면 처음부터 '위에서 내릴 파레트' 상자. 2·3단 QR(예전 라벨)은 재고 보기만.
-//   (다른 자리로 옮기기 · Picking에서 되돌리기 화면은 코드만 남기고 버튼은 뺌 — 다시 쓰려면 viewLoc에 버튼만 넣으면 됨)
+//   (다른 자리로 옮기기 화면은 코드만 남기고 버튼은 뺌 — 다시 쓰려면 viewLoc에 버튼만 넣으면 됨 · Picking에서 되돌리기는 12/14 단추 다시 넣음)
 function hhmm(t) { return String(t || '').slice(11, 16); }
 // 오늘 이 1단 자리의 휴대폰 기록 (시각 순): 다 꺼냄(재고X) · 2·3단에서 내림 · (옛 기능) 이 자리 파레트를 다른 데로
 function dayEvents(full) {
@@ -737,6 +739,8 @@ function viewLoc(p) {
     h += '</div>';
     if (code) h += refillBox(p.full, code, st);
   } else h += pickPart(p, st);
+  // 12/14 김문수 님 "재고이동을 많이 해서 자리가 없으면 다시 Bulk로 가져다 놓을 때가 있어 — QR 찍으면 작고 잘 보이는 색으로 [Bulk로 이동하기] 단추 하나"
+  h += '<button class="backbtn" onclick="startBack()">↩ Bulk로 이동하기 <span style="font-weight:600;font-size:14px">(피킹존에 자리 없을 때)</span></button>';
   return h + locTail(p);
 }
 function locTail(p) {
@@ -766,7 +770,7 @@ function myCard() {
   un.forEach(function (r) { h += recLine(r); });
   h += '<div class="sub" style="margin-top:6px">사무실로 보냄 ' + sent + '건 · 사무실 가져감 ' + taken + '건 · <a href="#" onclick="openToday();return false">🕘 오늘 내역 보기</a></div></div>';
   if (un.length) h += bigBtn('', 'sendAll()', '📤', '이동 끝 — 사무실로 보내기 (' + un.length + '건)') +
-    '<div class="muted" style="margin:-4px 2px 10px">보내면 1~2분 안에 사무실에 업로드 파일과 메일이 만들어져요. 보낸 뒤에는 휴대폰에서 취소할 수 없어요.</div>';
+    '<div class="muted" style="margin:-4px 2px 10px">보내면 1~2분 안에 사무실 PC가 EMP(WMS)에 바로 올려요. 보낸 뒤에는 휴대폰에서 취소할 수 없어요.</div>';
   return h;
 }
 // ---- 2026-12-14 김문수 님 "오늘 재고이동한 내역을 시간대별로 확인하는 기능, 위쪽에 버튼" + "네이버 QR로 하다 카메라 QR로 들어가니
@@ -790,10 +794,21 @@ function viewToday() {
   h += '</div>';
   return h + bigBtn('gray', 'S.view=S.back&&S.back!==\'today\'?S.back:\'loc\';S.msg=null;render()', '←', '돌아가기');
 }
+function sendList(un) {
+  return un.slice(0, 12).map(function (r) {
+    var cnt = (r.boxes ? ' ' + r.boxes + '박스' : '') + (r.units ? ' ' + r.units + '개' : '') + (r.empty ? ' 재고X' : '');
+    var w = r.kind === 'pick' ? shortOf(r.loc) + ' → Picking' : r.kind === 'back' ? 'Picking → ' + shortOf(r.loc) : shortOf(r.from) + ' → ' + shortOf(r.to) + ' 파레트';
+    return '· ' + (r.name || r.code) + '  ' + w + cnt;
+  }).join('\n') + (un.length > 12 ? '\n… 그리고 ' + (un.length - 12) + '건 더' : '');
+}
 function sendAll(auto) {
   var un = unsent();
   if (!un.length) { lsSet('mm_send_wanted', null); return; }
-  if (!auto && !confirm(un.length + '건을 사무실로 보낼까요?\n보낸 뒤에는 휴대폰에서 취소할 수 없어요 (사무실에 말하기).')) return;
+  // 12/14 김문수 님 "휴대폰에서 '전송하고 WMS 등록할까요?' 묻고 OK면 자동으로 올라가게" — 허브 '저절로 올리기'(phone_move -Auto)가 켜져 있어서
+  //   이 확인이 곧 EMP 등록 OK. 무엇을 보내는지 품목 이름으로 보여 줌
+  // shortcut: 휴대폰은 허브의 저절로 올리기 켜짐/꺼짐을 모름 — 끄는 일이 생기면 Code.gs data에 실어 문구를 바꿀 것
+  if (!auto && !confirm(un.length + '건을 사무실로 보내고 EMP(WMS)에 등록할까요?\n\n' + sendList(un) +
+      '\n\n[확인]을 누르면 1~2분 안에 사무실 PC가 EMP에 바로 올려요 (사무실 PC를 쓰는 중이면 메일로 가서 사무실에서 올려요).\n보낸 뒤에는 휴대폰에서 취소할 수 없어요.')) return;
   if (outbox().length) {   // 휴대폰에만 있는 기록이 있으면 먼저 구글로 → 끝나면 저절로 이어서 보냄
     lsSet('mm_send_wanted', '1');
     S.msg = { t: 'warn', s: '기록을 먼저 구글로 보내는 중이에요 — 끝나면 저절로 사무실로 보내요' }; render(); flush(); return;
@@ -803,7 +818,7 @@ function sendAll(auto) {
     var ok = {}; j.sent.forEach(function (id) { ok[id] = 1; });
     S.data.log.forEach(function (r) { if (ok[r.id]) r.status = '보냄'; });
     saveCache();
-    S.msg = { t: 'ok', s: '✓ ' + j.sent.length + '건을 사무실로 보냈어요 — 1~2분 안에 업로드 파일과 메일이 만들어져요' +
+    S.msg = { t: 'ok', s: '✓ ' + j.sent.length + '건을 사무실로 보냈어요 — 1~2분 안에 사무실 PC가 EMP에 올려요 (못 올리면 메일로 가요)' +
       (j.skipped.length ? ' (못 보낸 ' + j.skipped.length + '건: ' + j.skipped[0].why + ')' : '') };
     render();
   }).catch(function (e) {

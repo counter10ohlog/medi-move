@@ -206,6 +206,27 @@
   .emptyBtn.on { border:3px solid var(--red); background:var(--red-soft); }
   .done .cnt { display:inline-block; margin-top:12px; padding:4px 14px; border-radius:999px; background:var(--amber-soft); border:1px solid var(--amber-line);
                color:var(--amber-ink); font-size:17px; font-weight:900; }
+  /* 2026-12-18 아침 보충 목록 (자리 = .lc 초록 상자 · 박스 큰 숫자 · LOT 파랑 + 유통기한 회색 · 피킹존 같은 LOT ✔ / 바뀜 ⚠ 노랑) */
+  .plh .plc { font-size:18px; font-weight:800; color:var(--ink2); } .plh .plc b { font-size:34px; font-weight:900; color:var(--go-ink); }
+  .plrow { display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:12px 14px; margin:10px 0; font-family:inherit; color:var(--ink); box-shadow:var(--sh); }
+  .plrow.next { border:3px solid var(--go); background:var(--go-soft); }
+  .plrow.done { opacity:.75; padding:8px 14px; box-shadow:none; }
+  .plrow .pt { display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+  .plrow .no { flex:none; display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:30px; border-radius:50%; background:var(--ink2); color:#fff; font-size:16px; font-weight:900; }
+  .plrow.next .no { background:var(--go); }
+  .plrow .lc { font-size:26px; padding:1px 12px; border-radius:10px; }
+  .plrow .pbx { margin-left:auto; text-align:right; font-size:17px; font-weight:800; line-height:1.05; }
+  .plrow .pbx b { font-size:38px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .plrow .pbx small { display:block; font-size:14px; font-weight:700; color:var(--ink2); }
+  .plrow .pbx .u { font-size:15px; color:var(--ink2); }
+  .plrow .pn { font-size:19px; }
+  .plrow .fr { margin-top:4px; }
+  .fl { display:inline-block; padding:2px 10px; border-radius:9px; font-size:15px; font-weight:800; }
+  .fl.ok { background:var(--go-soft); color:var(--go-ink); border:1px solid var(--go-line); }
+  .fl.chg { background:var(--amber-soft); color:var(--amber-ink); border:2px solid var(--amber); }
+  .fl.none { background:var(--gray-soft); color:var(--ink2); border:1px solid var(--line); }
+  .plink { display:block; width:100%; margin:0 0 10px; }
+  .plsec { margin:18px 2px 2px; font-size:15px; font-weight:900; color:var(--mute); }
   @media (max-width:360px) { .hero .hloc { font-size:42px; } .route .rb b { font-size:28px; } .pn { font-size:19px; } .big { font-size:18px; } }
 </style>
 </head>
@@ -219,7 +240,8 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-14c';   // 12/14 c: 빈 남는 자리(같은 품목의 원래 1단 자리가 따로 있음)는 그 품목 대신 품목 목록 · 원래 자리도 [다른 제품 넣기] · 품목 찾기 초성 검색(ㅁㅂㅌ)
+var VERSION = '2026-12-18a';   // 12/18 a: [📋 오늘 아침 재고이동 확인하기] 보충 목록(동선 순서·✅ 체크·확인 후 전송) + 17시 뒤 [🌙 내일 것 미리 채우기]
+                               // (아래는 12/14 c)   // 12/14 c: 빈 남는 자리(같은 품목의 원래 1단 자리가 따로 있음)는 그 품목 대신 품목 목록 · 원래 자리도 [다른 제품 넣기] · 품목 찾기 초성 검색(ㅁㅂㅌ)
                                // 12/14 b: 1단 자리 화면에 [↩ Bulk로 이동하기] 단추 다시 (피킹존에 둘 자리가 없을 때) · [보내기] 확인 창에 품목 목록 + 'EMP 등록할까요?'
                                // 12/14 a: 위 [🕘 오늘 내역] — 오늘 모든 이동을 시간대별로(구글 기록이라 다른 앱으로 열어도 보임)
                                // 12/11 a: 1단만 QR · 자리 화면에서 바로 박스 수 · 재고X면 2·3단 추천(같은 LOT/LOT 바뀜/재고 없음) · 2·3단 QR은 보기만
@@ -309,14 +331,20 @@ function pinFail() {
 function load() {
   if (!S.worker || !S.pin) { S.view = 'who'; render(); return; }
   api('phoneData').then(function (res) {
-    S.data = { at: nowText(), today: res.today, stockTime: res.stockTime, stock: res.stock, items: res.items, log: res.log };
+    // 12/18 '보충·' 줄(아침 보충 목록)은 재고에서 떼어 S.data.plan에만 둠 → 자리 재고·품목 찾기 등 다른 화면에는 안 섞임
+    if (S.data) planActive();   // 12/18 ✅ 붙은 목록은 새 자료로 바꾸기 전에 붙잡아 둠 (목록 화면을 안 열었어도)
+    var allStock = res.stock || [];
+    S.data = { at: nowText(), today: res.today, stockTime: res.stockTime, stock: allStock.filter(function (r) { return !planLoc(r); }), plan: allStock.filter(planLoc), items: res.items, log: res.log };
     S.fresh = true; S.loadFailed = false;
     mergeOutbox();
     lsSet(K.cache, JSON.stringify(S.data));
     if (S.view === 'who') S.view = 'loc';
     render(); flush(); sendIfWanted();
+    if (S.afterLoad) { var af = S.afterLoad; S.afterLoad = null; af(); }
   }).catch(function (e) {
+    var af2 = S.afterLoad; S.afterLoad = null;
     if (e.code === 'pin') return pinFail();
+    if (af2) { S.view = 'choose'; S.msg = { t: 'err', s: '재고는 받았는데 목록을 못 불러왔어요. 다시 눌러 주세요 (' + e.message + ')' }; }
     S.fresh = false; S.loadFailed = true;   // 받기에 실패했을 때만 '인터넷 없이 저장된 자료' 안내
     if (!S.data) S.msg = { t: 'err', s: '처음 한 번은 인터넷이 되는 곳에서 열어 주세요. (' + e.message + ')' };
     render();
@@ -530,7 +558,8 @@ function render() {
   var h = '', p = parseLoc(S.loc);
   h += '<div class="bar">' + LOGO + '<div class="bt"><b>메디포스트</b><small>재고이동 · 오현물류</small></div>';
   h += '<div class="who">' + (S.worker ? '<b>' + esc(S.worker) + '</b> · <a href="#" onclick="S.view=\'who\';S.msg=null;render();return false">바꾸기</a><br>' : '') + '<a href="diary.html">📝 업무일지</a>' + (S.worker && S.view !== 'who' ? ' <a href="#" class="tb" onclick="openToday();return false">🕘 오늘 내역</a>' : '') + '</div></div>';
-  if (S.view !== 'who' && S.view !== 'done' && S.view !== 'today') h += hero(p);
+  if (S.view === 'loc' && S.data && planOf(S.data)) h += '<button class="small plink" onclick="openPlan()">📋 오늘 보충 목록 보기</button>';   // QR로 열었을 때도 목록으로 갈 수 있게
+  if (S.view !== 'who' && S.view !== 'done' && S.view !== 'today' && S.view !== 'plan' && S.view !== 'planConfirm' && S.view !== 'moon') h += hero(p);
   if (S.msg && S.view !== 'done') h += '<div class="' + S.msg.t + '">' + esc(S.msg.s) + '</div>';
   var pd = S.view !== 'who' ? pendGet() : null;
   if (pd && S.view !== 'waitdest' && S.view !== 'confirmMove') {   // 옮기는 중인데 다른 화면에 있을 때
@@ -549,8 +578,11 @@ function render() {
   else if (S.view === 'back') h += viewBack(p);
   else if (S.view === 'done' && S.done) h += viewDone();
   else if (S.view === 'today') h += viewToday();
+  else if (S.view === 'plan') h += viewPlan();
+  else if (S.view === 'planConfirm') h += viewPlanConfirm();
+  else if (S.view === 'moon') h += viewMoon();
   else if (S.view === 'choose' || !p) h += viewChoose();
-  else h += viewLoc(p);
+  else h += planBar(p) + viewLoc(p);
   h += '<div class="foot">메디포스트 재고이동 · ' + VERSION + '</div>';
   $('app').innerHTML = h;
   if (S._lastView !== S.view) { S._lastView = S.view; window.scrollTo(0, 0); }
@@ -725,7 +757,7 @@ function saveDown(src, code) {
 function openLoc(short) {
   var p = parseLoc(short);
   if (!p) return;
-  S.loc = p.short; S.view = 'loc'; S.form = null; S.msg = null;
+  S.loc = p.short; S.view = 'loc'; S.form = null; S.msg = null; S.planOpen = null;
   try { history.replaceState(null, '', '?loc=' + p.short); } catch (e) {}
   render();
 }
@@ -743,6 +775,7 @@ function pickPart(p, st) {
   var f = S.form;
   if (!f || f.kind !== 'pick' || f.loc !== p.full || f.mode !== st.mode) {
     f = S.form = { kind: 'pick', loc: p.full, mode: st.mode, codes: codes, code: codes.length === 1 ? codes[0] : '', boxes: '', units: '', unitsOn: false, empty: false };
+    planPreset(f, p, codes);   // 12/18 보충 목록에서 연 자리면 목록의 품목·박스 수를 미리 골라 둠
   }
   var it = f.code ? itemOf(f.code) : null;
   var mine = st.rows.filter(function (r) { return r.code === f.code; });
@@ -1163,14 +1196,14 @@ function viewDone() {
 function doneBack() {
   clearInterval(S.doneTimer);
   var r = S.done && S.done.rec;
-  S.done = null; S.view = 'loc';
+  S.done = null; S.view = planRet(r) ? 'plan' : 'loc';
   S.msg = r ? { t: 'ok', s: '✓ 저장했어요 (' + r.time.slice(11, 16) + ')' } : null;
   render();
 }
 function undoDone() {
   clearInterval(S.doneTimer);
   var r = S.done && S.done.rec;
-  S.done = null; S.view = 'loc';
+  S.done = null; S.view = planRet(r) ? 'plan' : 'loc';
   if (r) cancelRec(r.id, true); else render();
 }
 function cancelRec(id, noAsk) {
@@ -1195,7 +1228,7 @@ function back() { S.view = 'loc'; S.form = null; S.msg = null; render(); }
 // ---- 자리 고르기 (QR이 없거나 안 찍힐 때) · 오늘 내 기록
 function viewChoose() {
   var c = S.choose || (S.choose = { row: '', level: 1, bay: '' });
-  var h = '<div class="card"><h3>🔎 자리 고르기 <span class="when">QR을 찍으면 바로 열려요</span></h3><p>줄</p><div class="grid4">';
+  var h = planEntry() + '<div class="card"><h3>🔎 자리 고르기 <span class="when">QR을 찍으면 바로 열려요</span></h3><p>줄</p><div class="grid4">';
   ROWS.forEach(function (r) { h += '<button class="' + (c.row === r ? 'sel' : '') + '" onclick="S.choose.row=\'' + r + '\';render()">' + r + '</button>'; });
   h += '</div><p>단</p><div class="grid4">';
   [1, 2, 3].forEach(function (l) { h += '<button class="' + (c.level === l ? 'sel' : '') + '" onclick="S.choose.level=' + l + ';render()">' + l + '단</button>'; });
@@ -1213,11 +1246,217 @@ function viewChoose() {
 function openChosen() {
   var c = S.choose, p = parseLoc(c.row + c.level + '-' + c.bay);
   if (!c.row || !p) { S.msg = { t: 'err', s: '줄과 칸 번호를 골라 주세요' }; render(); return; }
-  S.loc = p.short; S.view = 'loc'; S.msg = null;
+  S.loc = p.short; S.view = 'loc'; S.msg = null; S.planOpen = null;
   try { history.replaceState(null, '', '?loc=' + p.short); } catch (e) {}
   pendRoute();   // 옮기는 중이면 → 이 자리로 확인 화면
   render();
 }
+
+// ---------------------------------------------------------------- 2026-12-18 아침 보충 목록 (업무허브 refill_plan → 구글 [재고] 시트의 '보충·' 줄)
+// 김문수 님 "로케이션·박스·수량·LOT이 잘 보이게" · "17시 지나면 내일 것 미리 채우기" · 목록은 안내일 뿐(박스 수 바꾸기·건너뛰기·목록 밖 이동 모두 됨)
+// 머리 줄 loc '보충·00' name '<today|tomorrow>|<HH:MM>|<id>' · 목록 줄 loc '보충·NN·D2-K1-03-00' avail=수량(개) stock=박스(0이면 낱개)
+var PLAN_HOLD = 'mm_plan_hold', RQ_POLL = 4000, RQ_LIMIT = 240000;
+function planLoc(r) { return String(r.loc || '').indexOf('보충·') === 0; }
+function planOf(data) {
+  var rs = (data && data.plan) || [], head = rs.filter(function (r) { return r.loc === '보충·00'; })[0];
+  var rows = rs.filter(function (r) { return r.loc !== '보충·00'; }).map(function (r) {
+    var p = String(r.loc).split('·');
+    return { no: parseInt(p[1], 10) || 0, loc: p.slice(2).join('·'), code: r.code, name: r.name, lot: r.lot, exp: r.exp, qty: Number(r.avail) || 0, boxes: Number(r.stock) || 0 };
+  }).filter(function (r) { return r.loc; }).sort(function (a, b) { return a.no - b.no; });
+  if (!head && !rows.length) return null;
+  var h = head ? String(head.name || '').split('|') : [];
+  var pl = { for: h[0] === 'tomorrow' ? 'tomorrow' : 'today', made: h[1] || '', id: h[2] || '', rows: rows };
+  // 어제 것인 '오늘' 목록(오프라인 저장분)은 버림 — '내일' 목록은 어제 만든 것도 오늘 아침 것이라 둠
+  if (pl.for === 'today' && /^\d{8}/.test(pl.id) && pl.id.slice(0, 8) !== dayDigits()) return null;
+  if (pl.for === 'tomorrow' && /^\d{8}/.test(pl.id)) {
+    var d = pl.id.slice(0, 8), t = dayDigits(), y = new Date(); y.setDate(y.getDate() - 1);
+    if (d < dayDigits(nowText(y))) return null;   // 어제보다 옛 '내일' 목록은 버림
+    if (d !== t) pl.for = 'today';                // 어제 만든 내일 목록 = 오늘 아침 목록
+  }
+  return pl;
+}
+// 오늘 기록에 그 자리·품목의 꺼내기(pick)가 있으면 ✅ (누가 어떻게 저장했든 — QR로 바로 저장한 것도). 내일 것은 목록 만든 시각 뒤 기록만
+function dayDigits(t) { return String(t || nowText()).slice(0, 10).replace(/-/g, ''); }
+// id = 재고 파일 시각 yyyymmddHHMM. 내일 목록은 '오늘 만든 것'일 때만 만든 시각 뒤 기록으로 셈 (어제 만든 것이면 오늘 아침 기록 전부)
+function planSince(pl) { return pl.for === 'tomorrow' && String(pl.id).slice(0, 8) === dayDigits() ? pl.made : ''; }
+function planRecs(row, log, since) {
+  return (log || []).filter(function (r) { return r.kind === 'pick' && r.loc === row.loc && r.code === row.code && (!since || String(r.time || '').slice(11, 16) >= since); });
+}
+function planDone(row, log, since) { return planRecs(row, log, since).length > 0; }
+function planStarted(pl, log) { var s = planSince(pl); return pl.rows.some(function (r) { return planDone(r, log, s); }); }
+// 보여 줄 목록: ✅가 하나라도 붙은 목록은 localStorage에 붙잡아 두고, 새 id가 오면 newer로만 알림. 날짜가 바뀌면 지움
+function planActive() {
+  var today = nowText().slice(0, 10), hold = lsJson(PLAN_HOLD, null), fresh = planOf(S.data), log = S.data ? liveLog() : [];
+  if (hold && (hold.date !== today || !hold.plan || !planStarted(hold.plan, log))) { hold = null; lsSet(PLAN_HOLD, null); }
+  if (hold && (!fresh || fresh.id !== hold.plan.id)) return { plan: hold.plan, newer: fresh };
+  if (fresh && planStarted(fresh, log)) lsSet(PLAN_HOLD, JSON.stringify({ id: fresh.id, date: today, plan: fresh }));
+  return { plan: fresh, newer: null };
+}
+function planSwitch() { lsSet(PLAN_HOLD, null); S.msg = null; render(); }
+function planCount(pl) { var s = planSince(pl), log = liveLog(); return pl.rows.filter(function (r) { return planDone(r, log, s); }).length; }
+function planTitle(pl) { return pl.for === 'tomorrow' ? '내일 아침 것 미리 채우기' : '오늘 아침 재고이동 확인하기'; }
+// 피킹존(재고 현황 'Picking' 줄)과 같은 LOT이면 ✔, 다른 LOT뿐이면 ⚠ 노랑
+function planFlag(r) {
+  var pk = S.data.stock.filter(function (x) { return x.loc === 'Picking' && x.code === r.code && (x.stock > 0 || x.avail > 0); });
+  if (!pk.length) return '<span class="fl none">피킹존 재고 없음</span>';
+  if (pk.some(function (x) { return x.lot === r.lot; })) return '<span class="fl ok">✔ 피킹존과 같은 LOT</span>';
+  return '<span class="fl chg">⚠ LOT 바뀜 · 피킹존 ' + esc(uniq(pk.map(function (x) { return x.lot; })).join(', ')) + '</span>';
+}
+function planCnt(r) {
+  return r.boxes > 0 ? '<b>' + n(r.boxes) + '</b> 박스<small>' + n(r.qty) + '개</small>' : '<span class="u">낱개</span> <b>' + n(r.qty) + '</b><small>개</small>';
+}
+function planRow(r, cls, rec) {
+  var inner = '<div class="pt"><span class="no">' + r.no + '</span>' + lc(r.loc) + '<span class="pbx">' + (rec ? '✅' : planCnt(r)) + '</span></div>' +
+    '<div class="pn">' + esc(r.name) + '</div>' + (rec ? '' : lotChips(r.lot, r.exp) + '<div class="fr">' + planFlag(r) + '</div>');
+  if (rec) inner += '<div class="sub">' + esc((rec.boxes ? rec.boxes + '박스' : '') + (rec.units ? ' ' + n(rec.units) + '개' : '')) + ' 저장 · ' + esc(rec.worker) + ' ' + esc(String(rec.time || '').slice(11, 16)) + '</div>';
+  return '<button class="plrow ' + cls + '" onclick="planOpenRow(' + r.no + ')">' + inner + '</button>';
+}
+function viewPlan() {
+  var a = planActive(), pl = a.plan;
+  var h = '', back = bigBtn('gray', "S.view='choose';S.msg=null;render()", '←', '처음 화면');
+  if (!pl) return '<div class="card"><h3>📋 보충 목록</h3><div class="muted">아직 목록이 없어요. 사무실 허브가 재고를 받으면 생겨요.</div></div>' + back;
+  var log = liveLog(), since = planSince(pl), todo = [], done = [];
+  pl.rows.forEach(function (r) { var rc = planRecs(r, log, since); if (rc.length) done.push({ r: r, rec: rc[rc.length - 1] }); else todo.push(r); });
+  if (a.newer) h += '<div class="warn"><b>새 목록 있음</b> · 지금 목록은 이미 시작해서 그대로 두었어요 (새 목록 ' + esc(a.newer.made) + ' 만듦)<div class="pb"><button class="small" onclick="planSwitch()">바꾸기</button></div></div>';
+  h += '<div class="card plh"><h3>' + (pl.for === 'tomorrow' ? '🌙 ' : '📋 ') + planTitle(pl) + ' <span class="when">' + esc(pl.made) + ' 만듦</span></h3>' +
+    '<div class="plc"><b>' + done.length + '</b> / ' + pl.rows.length + ' 했어요</div>' +
+    '<div class="sub">순서대로 꺼내면 돼요 · 목록은 안내예요(박스 수를 바꾸거나 건너뛰어도 돼요)</div></div>';
+  if (!pl.rows.length) h += '<div class="ok">채울 것이 없어요 ✓</div>';
+  todo.forEach(function (r, i) { h += planRow(r, i === 0 ? 'next' : '', null); });
+  if (done.length) {
+    h += '<div class="plsec">✅ 한 것 ' + done.length + '</div>';
+    done.forEach(function (d) { h += planRow(d.r, 'done', d.rec); });
+  }
+  h += bigBtn('', "S.view='planConfirm';S.msg=null;render()", '📤', '확인 후 전송', '한 것 · 바꾼 것 · 못 한 것을 보고 보내요') + back;
+  return h;
+}
+// 줄을 누르면 그 자리의 1단 화면(기존 흐름)이 열리고, 목록의 품목·박스 수가 미리 골라져 있음
+function planOpenRow(no) {
+  var pl = planActive().plan, r = pl && pl.rows.filter(function (x) { return x.no === no; })[0], p = r && parseLoc(r.loc);
+  if (!p) { S.msg = { t: 'err', s: '이 줄의 자리를 못 읽었어요 — 자리 고르기로 열어 주세요' }; render(); return; }
+  S.planOpen = r; S.loc = p.short; S.view = 'loc'; S.form = null; S.msg = null; render();
+}
+function planPreset(f, p, codes) {
+  var r = S.planOpen;
+  if (!r || r.loc !== p.full || codes.indexOf(r.code) < 0) return;
+  f.code = r.code;
+  var per = itemOf(r.code).per, rest = r.boxes > 0 ? (per > 1 ? r.qty - r.boxes * per : 0) : r.qty;
+  if (r.boxes > 0) { f.boxes = r.boxes; f.typeBoxes = r.boxes > 6; }
+  if (rest > 0) { f.unitsOn = true; f.units = r.qty; }   // 낱개 칸 = 전체 개수 (phone_move: units가 있으면 boxes보다 먼저 씀)
+}
+function planBar(p) {
+  var r = S.planOpen;
+  if (!r || r.loc !== p.full) return '';
+  return '<div class="ok">📋 목록 ' + r.no + '번 · ' + (r.boxes > 0 ? r.boxes + '박스' : '낱개 ' + n(r.qty) + '개') + ' 꺼내기</div>' +
+    bigBtn('gray', 'planBack()', '←', '목록으로 (저장 안 함)');
+}
+function planBack() { S.planOpen = null; S.form = null; S.view = 'plan'; S.msg = null; render(); }
+function planRet(r) { if (r && S.planOpen && r.kind === 'pick' && r.loc === S.planOpen.loc) { S.planOpen = null; return true; } return false; }
+function planQty(x, per) { var u = Number(x.units) || 0; return u > 0 ? u : (Number(x.boxes) || 0) * (per || 0); }   // 저장과 같게: 낱개가 있으면 그게 전체
+function planCountText(r, rec) { return r.boxes > 0 ? r.boxes + '박스' : n(r.qty) + '개'; }
+function viewPlanConfirm() {
+  var pl = planActive().plan, back = bigBtn('gray', 'planBack()', '←', '목록으로');
+  if (!pl) return '<div class="muted">목록이 없어요</div>' + back;
+  var log = liveLog(), since = planSince(pl), same = [], chg = [], miss = [], used = {};
+  pl.rows.forEach(function (r) {
+    var rc = planRecs(r, log, since);
+    rc.forEach(function (x) { used[x.id] = 1; });
+    if (!rc.length) { miss.push(r); return; }
+    var x = rc[rc.length - 1], per = itemOf(r.code).per, ok = planQty(x, per) === r.qty;
+    (ok ? same : chg).push({ r: r, x: x });
+  });
+  var extra = log.filter(function (x) { return !used[x.id] && (!since || String(x.time || '').slice(11, 16) >= since); });
+  function line(r, t) { return '<div class="rec"><div class="rm"><div class="rt"><span class="tm">' + r.no + '</span>' + esc(r.name) + '</div><div class="rw">' + lc(r.loc) + ' ' + t + '</div></div></div>'; }
+  var h = '<div class="card"><h3>📤 확인 후 전송 <span class="when">' + planTitle(pl) + '</span></h3><div class="sub">아래를 보고 맞으면 [보내기]를 눌러 주세요</div></div>';
+  h += '<div class="card"><h3>✅ 목록대로 한 것 <span class="tag">' + same.length + '</span></h3>' + (same.length ? same.map(function (d) { return line(d.r, esc(planCountText(d.r))); }).join('') : '<div class="muted">없어요</div>') + '</div>';
+  h += '<div class="card"><h3>✏️ 박스 바꾼 것 <span class="tag warn">' + chg.length + '</span></h3>' + (chg.length ? chg.map(function (d) {
+    return line(d.r, '목록 <b>' + esc(planCountText(d.r)) + '</b> → 저장 <b>' + esc((d.x.boxes ? d.x.boxes + '박스' : '') + (d.x.units ? ' ' + n(d.x.units) + '개' : '')) + '</b>');
+  }).join('') : '<div class="muted">없어요</div>') + '</div>';
+  h += '<div class="card"><h3>⬜ 못 한 것 <span class="tag bad">' + miss.length + '</span></h3>' + (miss.length ? miss.map(function (r) { return line(r, '목록 <b>' + esc(planCountText(r)) + '</b>'); }).join('') : '<div class="muted">없어요</div>') + '</div>';
+  h += '<div class="card"><h3>➕ 추가로 한 것 <span class="tag">' + extra.length + '</span></h3>' + (extra.length ? extra.map(recLine).join('') : '<div class="muted">없어요</div>') + '</div>';
+  var un = unsent().length;
+  h += un ? bigBtn('', 'sendAll()', '📤', '보내기 — 사무실로 보내기 (' + un + '건)') : '<div class="muted" style="margin:8px 2px">보낼 기록이 없어요 (이미 다 보냈거나 아직 저장한 게 없어요)</div>';
+  return h + back;
+}
+
+// ---- 🌙 내일 것 미리 채우기 (오후 5시 뒤) — stock.html [📥 지금 재고 받기]와 같은 길: stockAsk → 허브가 EMP 재고를 새로 받아 목록 계산 → 4초마다 stockAskState
+function nowHour() { var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
+var RQ = { id: '', state: '', msg: '', t0: 0, timer: 0 };
+function post(b) {
+  if (!CFG.apiUrl) return Promise.reject({ code: 'setup', message: 'config.js에 구글 웹앱 주소가 없어요' });
+  b.pin = S.pin;
+  var slow = new Promise(function (_, rej) { setTimeout(function () { rej(0); }, 20000); });
+  return Promise.race([fetch(CFG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b), redirect: 'follow' }), slow])
+    .then(function (r) { if (!r.ok) throw { code: 'network', message: 'HTTP ' + r.status }; return r.json(); }, function () { throw { code: 'network', message: '인터넷 연결을 확인해 주세요' }; })
+    .then(function (j) { if (!j.ok) throw { code: j.error === 'pin' ? 'pin' : 'server', message: j.error || '오류' }; return j; });
+}
+function rqBusy() { return RQ.state === 'wait' || RQ.state === 'running'; }
+function rqStop() { clearTimeout(RQ.timer); RQ.id = ''; RQ.state = ''; RQ.msg = ''; }
+function hubDead(res) { return res.hubAgo == null || res.hubAgo > 75; }
+function planTomorrow() {
+  if (rqBusy()) { S.view = 'moon'; render(); return; }
+  RQ = { id: '', state: 'wait', msg: '', t0: Date.now(), timer: 0 };
+  S.view = 'moon'; S.msg = null; render();
+  post({ action: 'stockAsk' }).then(function (res) {
+    if (!rqBusy()) return;
+    if (!res.req) throw { code: 'server', message: '구글 응답이 이상해요' };
+    RQ.id = res.req.id; RQ.state = res.req.state; RQ.msg = res.req.msg || '';
+    if (RQ.state === 'wait' && hubDead(res)) return rqEnd('off');
+    render();
+    RQ.timer = setTimeout(rqPoll, RQ_POLL);
+  }).catch(function (e) {
+    if (!rqBusy()) return;
+    if (e.code === 'pin') { rqStop(); return pinFail(); }
+    rqStop(); S.view = 'choose';
+    S.msg = { t: 'err', s: /없는 기능/.test(e.message || '') ? '구글 웹앱이 아직 이 기능 전 판이에요 (사무실에 알려 주세요)' : e.code === 'network' ? '인터넷이 안 돼서 PC에 요청을 못 보냈어요' : 'PC에 요청을 못 보냈어요: ' + (e.message || '') };
+    render();
+  });
+}
+function rqPoll() {
+  if (!RQ.id) return;
+  post({ action: 'stockAskState', id: RQ.id }).then(function (res) {
+    if (!RQ.id) return;
+    var q = res.req;
+    if (!q) return rqEnd('fail', '요청이 사라졌어요 — 다시 눌러 주세요');
+    RQ.state = q.state; RQ.msg = q.msg || '';
+    if (q.state === 'done' || q.state === 'fresh' || q.state === 'busy' || q.state === 'fail') return rqEnd(q.state, q.msg);
+    if (q.state === 'wait' && (hubDead(res) || Date.now() - RQ.t0 > 60000)) return rqEnd('off');
+    if (Date.now() - RQ.t0 > RQ_LIMIT) return rqEnd('fail', 'PC 답이 4분 넘게 없어요');
+    render();
+    RQ.timer = setTimeout(rqPoll, RQ_POLL);
+  }).catch(function () {
+    if (!RQ.id) return;
+    if (Date.now() - RQ.t0 > RQ_LIMIT) return rqEnd('fail', '인터넷이 끊겨서 결과를 못 받았어요');
+    RQ.timer = setTimeout(rqPoll, RQ_POLL * 1.5);   // 잠깐 끊김 → 조금 뒤 다시
+  });
+}
+function rqEnd(state, msg) {
+  rqStop();
+  if (state === 'done' || state === 'fresh') {   // 새 재고 → 다시 받아서 (직접 누른 것이니 붙잡아 둔 오늘 목록은 놓고) 목록 화면을 엶
+    S.msg = { t: 'ok', s: '✓ 재고를 새로 받았어요' };
+    S.afterLoad = function () { lsSet(PLAN_HOLD, null); S.view = 'plan'; render(); };
+  } else {
+    S.view = 'choose';
+    S.msg = { t: 'warn', s: (state === 'off' ? 'PC(허브)가 답이 없어요 — PC나 허브가 꺼져 있어요 (밤 10시~아침 6시에는 안 받아요)' : (msg || '재고를 못 받았어요')) + ' · 가장 최근 재고를 보여 드려요' };
+  }
+  load();
+}
+function rqCancel() { rqStop(); S.view = 'choose'; S.msg = null; render(); }
+function viewMoon() {
+  var sec = Math.round((Date.now() - RQ.t0) / 1000);
+  return '<div class="card"><h3>🌙 내일 것 미리 채우기</h3><div class="sum">⏳ 재고 받는 중 · ' + sec + '초</div>' +
+    '<div class="muted">사무실 PC가 EMP에서 재고 현황을 새로 받고 있어요. 1~2분 걸려요. 다 되면 목록이 저절로 열려요.</div></div>' + bigBtn('gray', 'rqCancel()', '←', '그만 기다리기');
+}
+// 첫 화면 맨 위: [📋 …확인하기 (3/12)] + 17시 뒤 [🌙 내일 것 미리 채우기]
+function planEntry() {
+  if (!S.data) return '';
+  var a = planActive(), pl = a.plan, h = '';
+  if (pl) h += bigBtn('', 'openPlan()', '📋', planTitle(pl) + ' (' + planCount(pl) + '/' + pl.rows.length + ')') + (a.newer ? '<div class="warn"><b>새 목록 있음</b> — 목록 화면에서 [바꾸기]</div>' : '');
+  else h += '<div class="muted" style="margin:8px 2px">아침 보충 목록이 아직 없어요</div>';
+  if (nowHour() >= 17) h += bigBtn('alt', 'planTomorrow()', '🌙', '내일 것 미리 채우기', '일찍 끝났을 때 · 지금 재고를 받아 내일 아침 목록을 만들어요');
+  return h;
+}
+function openPlan() { S.view = 'plan'; S.msg = null; S.planOpen = null; render(); load(); }
 
 // 받은(또는 저장해 둔) 자료에 아직 못 보낸 기록을 다시 얹음. 저장해 둔 자료가 어제 것이면 기록은 비움
 function mergeOutbox() {
@@ -1227,6 +1466,7 @@ function mergeOutbox() {
   outbox().forEach(function (r) { if (!have[r.id]) S.data.log.push(Object.assign({ date: r.time.slice(0, 10), status: '보내는 중' }, r)); });
 }
 mergeOutbox();
+if (S.data) planActive();   // 12/18 QR로 다시 열려도 시작한 목록은 붙잡아 둠
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(function () {});
 }

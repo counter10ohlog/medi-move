@@ -236,6 +236,7 @@ function parseLoc(s) {
 // 줄 → 칸 → 단 순서 (같은 칸의 1·2·3단이 붙어 나오게)
 function zoneOf(loc) {
   loc = String(loc || '');
+  if (loc.indexOf('보충·') === 0) return null;   // 12/18 아침 보충 목록 줄은 재고가 아님
   if (loc === 'Picking' || loc.indexOf('Picking·') === 0) return { z: 'pick', label: '피킹존' };
   if (loc.indexOf('Bulk·') === 0) return { z: 'bulk', label: loc.slice(5), row: '기타', sort: 'z' + loc };
   if (loc.indexOf('기타·') === 0) return { z: 'bulk', label: loc.slice(3), row: '기타', sort: 'zz' + loc };
@@ -257,7 +258,8 @@ function build(d) {
   (d.items || []).forEach(function (it) { info[it.code] = it; });
   (d.stock || []).forEach(function (r) {
     if (!(r.avail > 0 || r.stock > 0)) return;
-    var z = zoneOf(r.loc), inf = info[r.code] || {}, a = r.avail > 0 ? r.avail : 0, st = r.stock > 0 ? r.stock : 0;
+    var z = zoneOf(r.loc); if (!z) return;
+    var inf = info[r.code] || {}, a = r.avail > 0 ? r.avail : 0, st = r.stock > 0 ? r.stock : 0;
     var it = by[r.code] || (by[r.code] = { code: r.code, name: r.name || inf.name || r.code, per: inf.per || 0, pick: 0, bulk: 0, stock: 0, lots: {}, places: {} });
     it.stock += st;
     var L = it.lots[r.lot || ''] || (it.lots[r.lot || ''] = { lot: r.lot || '', exp: r.exp || '', pick: 0, pickStock: 0, hasPick: false, bulk: 0, bulkStock: 0, at: [] });

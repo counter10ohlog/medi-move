@@ -226,6 +226,15 @@
   .fl.chg { background:var(--amber-soft); color:var(--amber-ink); border:2px solid var(--amber); }
   .fl.none { background:var(--gray-soft); color:var(--ink2); border:1px solid var(--line); }
   .plink { display:block; width:100%; margin:0 0 10px; }
+  /* 2026-12-21 1단 곧 빔 미리 알림 (.rf 상자 재사용 · 상태 알약 빔 빨강 / 오늘 빔 주황 / 곧 빔 노랑) */
+  .soon { margin:10px 0; padding:10px 12px; border:1.5px solid var(--line); border-radius:14px; background:#fff; }
+  .soon .sp { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .soon .pn { font-size:17px; }
+  .soon .rf { margin:8px 0 0; padding:8px 12px 10px; } .soon .rf .rft { font-size:17px; margin:0; }
+  .st3 { display:inline-block; padding:1px 10px; border-radius:999px; font-size:14px; font-weight:900; }
+  .st3.s0 { background:var(--red-soft); color:var(--red-ink); border:1px solid var(--red); }
+  .st3.s1 { background:var(--amber-soft); color:var(--amber-ink); border:1px solid var(--amber); }
+  .st3.s2 { background:#fff8cc; color:#6b5300; border:1px solid #e0c200; }
   .plsec { margin:18px 2px 2px; font-size:15px; font-weight:900; color:var(--mute); }
   @media (max-width:360px) { .hero .hloc { font-size:42px; } .route .rb b { font-size:28px; } .pn { font-size:19px; } .big { font-size:18px; } }
 </style>
@@ -240,7 +249,7 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-18a';   // 12/18 a: [📋 오늘 아침 재고이동 확인하기] 보충 목록(동선 순서·✅ 체크·확인 후 전송) + 17시 뒤 [🌙 내일 것 미리 채우기]
+var VERSION = '2026-12-21a';   // 12/21 a: 보충 목록 위 [⬇ 1단 곧 빔] 미리 알림 + 1단 자리 화면 아래 같은 알림(곧 빔 뒤 LOT 바뀜 경고) · 12/18 a: [📋 오늘 아침 재고이동 확인하기] 보충 목록(동선 순서·✅ 체크·확인 후 전송) + 17시 뒤 [🌙 내일 것 미리 채우기]
                                // (아래는 12/14 c)   // 12/14 c: 빈 남는 자리(같은 품목의 원래 1단 자리가 따로 있음)는 그 품목 대신 품목 목록 · 원래 자리도 [다른 제품 넣기] · 품목 찾기 초성 검색(ㅁㅂㅌ)
                                // 12/14 b: 1단 자리 화면에 [↩ Bulk로 이동하기] 단추 다시 (피킹존에 둘 자리가 없을 때) · [보내기] 확인 창에 품목 목록 + 'EMP 등록할까요?'
                                // 12/14 a: 위 [🕘 오늘 내역] — 오늘 모든 이동을 시간대별로(구글 기록이라 다른 앱으로 열어도 보임)
@@ -830,6 +839,8 @@ function viewLoc(p) {
     if (code) h += refillBox(p.full, code, st);
     if (code && !picking) h += otherBtn(p.full);
   } else h += pickPart(p, st);
+  // 12/21 형 "1단 곧 빔 알림": 박스 수·저장 버튼 아래에 (위에 두면 버튼이 밀려 잘못 눌림). 재고X 추천 상자(refillBox)가 이미 있으면 겹치지 않게 뺌
+  if (st.mode !== 'refilled' && !(st.mode === 'empty' && (S.ec && S.ec.loc === p.full ? S.ec.code : st.code))) h += soonAt(p, st.mode === 'empty' ? [st.code] : uniq(st.rows.map(function (r) { return r.code; })));
   // 12/14 김문수 님 "재고이동을 많이 해서 자리가 없으면 다시 Bulk로 가져다 놓을 때가 있어 — QR 찍으면 작고 잘 보이는 색으로 [Bulk로 이동하기] 단추 하나"
   h += '<button class="backbtn" onclick="startBack()">↩ Bulk로 이동하기 <span style="font-weight:600;font-size:14px">(피킹존에 자리 없을 때)</span></button>';
   return h + locTail(p);
@@ -1265,7 +1276,9 @@ function planOf(data) {
   }).filter(function (r) { return r.loc; }).sort(function (a, b) { return a.no - b.no; });
   if (!head && !rows.length) return null;
   var h = head ? String(head.name || '').split('|') : [];
-  var pl = { for: h[0] === 'tomorrow' ? 'tomorrow' : 'today', made: h[1] || '', id: h[2] || '', rows: rows };
+  var pl = { for: h[0] === 'tomorrow' ? 'tomorrow' : 'today', made: h[1] || '', id: h[2] || '', rows: rows, soon: [] };
+  // 12/21 형 "1단 곧 빔 미리 알림": 머리 줄 name 4번째 칸부터 '|' + JSON 배열 (JSON 안에 '|'가 있을 수 있어 다시 이음 · 깨지면 빈 목록)
+  if (h.length > 3) { try { var sj = JSON.parse(h.slice(3).join('|')); if (Array.isArray(sj)) pl.soon = sj; } catch (e) {} }
   // 어제 것인 '오늘' 목록(오프라인 저장분)은 버림 — '내일' 목록은 어제 만든 것도 오늘 아침 것이라 둠
   if (pl.for === 'today' && /^\d{8}/.test(pl.id) && pl.id.slice(0, 8) !== dayDigits()) return null;
   if (pl.for === 'tomorrow' && /^\d{8}/.test(pl.id)) {
@@ -1305,6 +1318,29 @@ function planFlag(r) {
 function planCnt(r) {
   return r.boxes > 0 ? '<b>' + n(r.boxes) + '</b> 박스<small>' + n(r.qty) + '개</small>' : '<span class="u">낱개</span> <b>' + n(r.qty) + '</b><small>개</small>';
 }
+// 12/21 형 "1단 곧 빔 미리 알림 · 곧 빔 뒤 LOT 바뀌면 경고" — 보기만 (.rf 상자 재사용)
+function soonNext(x) {
+  var nx = x.next;
+  if (!nx) return '<div class="rf none"><div class="rft">🔴 내릴 2·3단 재고 없음</div></div>';
+  var at = esc(shortOf(nx.loc)) + ' ' + n(nx.qty) + '개';
+  if (x.mark === 'change' || x.lot_change) return '<div class="rf change"><div class="rft">🟡 LOT 바뀜 — ' + (x.lot_now ? '지금 ' + esc(x.lot_now) + ' → 다음 ' : '다음 LOT ') + esc(nx.lot) + (nx.exp ? ' (' + esc(nx.exp) + ')' : '') + ' · ' + at + '</div></div>';
+  return '<div class="rf same"><div class="rft">🟢 ' + (x.mark === 'same' ? '같은 LOT — ' : '다음 파레트 — ') + esc(shortOf(nx.loc)) + ' LOT ' + esc(nx.lot) + (nx.exp ? ' · ' + esc(nx.exp) : '') + ' · ' + n(nx.qty) + '개</div></div>';
+}
+function soonItem(x) {
+  var cls = x.state === '빔' ? 's0' : x.state === '오늘 빔' ? 's1' : 's2';
+  return '<div class="soon"><div class="sp">' + (x.loc ? lc(x.loc) : '') + '<span class="pn">' + esc(x.name) + '</span><span class="st3 ' + cls + '">' + esc(x.state) + '</span></div>' +
+    '<div class="sub">1단 남음 ' + n(x.left) + '개 · ' + (x.usage == null ? '가끔 옮기는 품목(2박스 이하)' : '하루 약 ' + n(x.usage) + '개') + '</div>' + soonNext(x) + '</div>';
+}
+function soonBox(pl) {
+  var s = (pl && pl.soon) || [];
+  return s.length ? '<div class="card"><h3>⬇ 1단 곧 빔 — 내림 준비 (' + s.length + '곳)</h3>' + s.map(soonItem).join('') + '</div>' : '';
+}
+// 1단 자리 화면용: 이 자리(빔이면 같은 품목)의 알림 하나. 주요 버튼들 아래에만 둠
+function soonAt(p, codes) {
+  var a = S.data ? planOf(S.data) : null, s = (a && a.soon) || [];   // 붙잡아 둔 목록 말고 새로 받은 것 (재고가 더 새것)
+  var x = s.filter(function (y) { return y.loc === p.full || (y.state === '빔' && codes.indexOf(y.code) >= 0); })[0];
+  return x ? '<div class="card"><h3>⬇ 1단 곧 빔 알림</h3>' + soonItem(x) + '</div>' : '';
+}
 function planRow(r, cls, rec) {
   var inner = '<div class="pt"><span class="no">' + r.no + '</span>' + lc(r.loc) + '<span class="pbx">' + (rec ? '✅' : planCnt(r)) + '</span></div>' +
     '<div class="pn">' + esc(r.name) + '</div>' + (rec ? '' : lotChips(r.lot, r.exp) + '<div class="fr">' + planFlag(r) + '</div>');
@@ -1323,6 +1359,7 @@ function viewPlan() {
     '<div class="sub">순서대로 꺼내면 돼요 · 목록은 안내예요(박스 수를 바꾸거나 건너뛰어도 돼요)</div></div>';
   if (!pl.rows.length) h += '<div class="ok">채울 것이 없어요 ✓</div>';
   todo.forEach(function (r, i) { h += planRow(r, i === 0 ? 'next' : '', null); });
+  h += soonBox(a.newer || pl);   // 12/21: 곧 빔은 꺼낼 줄 뒤에 · 붙잡아 둔 목록보다 새로 온 목록(재고가 더 새것) 기준
   if (done.length) {
     h += '<div class="plsec">✅ 한 것 ' + done.length + '</div>';
     done.forEach(function (d) { h += planRow(d.r, 'done', d.rec); });

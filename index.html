@@ -249,7 +249,7 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-21a';   // 12/21 a: 보충 목록 위 [⬇ 1단 곧 빔] 미리 알림 + 1단 자리 화면 아래 같은 알림(곧 빔 뒤 LOT 바뀜 경고) · 12/18 a: [📋 오늘 아침 재고이동 확인하기] 보충 목록(동선 순서·✅ 체크·확인 후 전송) + 17시 뒤 [🌙 내일 것 미리 채우기]
+var VERSION = '2026-12-22a';   // 12/22 a: 피킹존에 다른 LOT이 남았으면 Bulk→Picking 저장 막기(옛 LOT 다 썼다고 확인하면 저장) · 12/21 a: 보충 목록 위 [⬇ 1단 곧 빔] 미리 알림 + 1단 자리 화면 아래 같은 알림(곧 빔 뒤 LOT 바뀜 경고) · 12/18 a: [📋 오늘 아침 재고이동 확인하기] 보충 목록(동선 순서·✅ 체크·확인 후 전송) + 17시 뒤 [🌙 내일 것 미리 채우기]
                                // (아래는 12/14 c)   // 12/14 c: 빈 남는 자리(같은 품목의 원래 1단 자리가 따로 있음)는 그 품목 대신 품목 목록 · 원래 자리도 [다른 제품 넣기] · 품목 찾기 초성 검색(ㅁㅂㅌ)
                                // 12/14 b: 1단 자리 화면에 [↩ Bulk로 이동하기] 단추 다시 (피킹존에 둘 자리가 없을 때) · [보내기] 확인 창에 품목 목록 + 'EMP 등록할까요?'
                                // 12/14 a: 위 [🕘 오늘 내역] — 오늘 모든 이동을 시간대별로(구글 기록이라 다른 앱으로 열어도 보임)
@@ -508,10 +508,10 @@ function isProduct(code) {
   return /^(2WL|2MP)/.test(code) && !SUPPLY_WORDS.some(function (w) { return nm.indexOf(w) >= 0; });
 }
 // 이 Bulk 자리에서 꺼내는 LOT과 다른 LOT이 피킹존에 있으면 {mine, other}, 없거나 모르면 null
-function lotMix(full, code) {
+function lotMix(full, code, rows) {   // rows: 12/22 꺼내는 파레트 재고를 직접 넘길 때 (refilled면 원래 자리가 이미 비어 stockAt(full)로는 안 보임)
   if (!S.data || !full || !code || !isProduct(code)) return null;
   var mine = {};
-  stockAt(full).forEach(function (r) { if (r.code === code && !mine[r.lot]) mine[r.lot] = r; });
+  (rows || stockAt(full)).forEach(function (r) { if (r.code === code && !mine[r.lot]) mine[r.lot] = r; });
   var ml = Object.keys(mine);
   if (!ml.length) return null;                         // 재고 현황에 없는 자리·품목 → LOT을 몰라서 안 봄
   var pk = pickLots(code), other = [];
@@ -538,10 +538,22 @@ function nextLine(code, lot, exceptFull) {
   var s = x.locs.slice(0, 3).map(function (c) { return esc(shortOf(c.loc)) + ' ' + n(c.qty) + '개'; }).join(' · ');
   return '<div class="nx nx1">다음 재고 있음: ' + s + (x.locs.length > 3 ? ' 외 ' + (x.locs.length - 3) + '곳' : '') + '</div>';
 }
-function mixWarn(full, code, withName) {
-  var m = lotMix(full, code);
+// 12/22 김문수 님 "피킹존에는 무조건 한 가지 LOT만" → 꺼내는 LOT이 실제 피킹존 재고 줄에 없고 다른 LOT이 남아 있으면 막음
+// (pickLots는 오늘 꺼낸 자리의 현재 재고 LOT도 더해서 못 씀 — 자리를 새 LOT으로 채운 뒤엔 잘못 풀림). 막힘이면 m, 아니면 null
+function lotBlocked(full, code, rows) {
+  var m = lotMix(full, code, rows);
+  if (!m) return null;
+  var pk = {};
+  S.data.stock.forEach(function (r) { if (r.loc === 'Picking' && r.code === code && (r.stock > 0 || r.avail > 0)) pk[r.lot] = 1; });
+  return m.mine.some(function (r) { return pk[r.lot]; }) ? null : m;
+}
+// 막혀 있고 [옛 LOT 다 써서 없어요] 확인도 안 했으면 true (확인은 그 품목에만 — 폼을 새로 만들면 사라짐)
+function lotStop(f, full, rows) { return !!(f && f.kind === 'pick' && f.code && f.lotOk !== f.code && lotBlocked(full, f.code, rows)); }
+function mixWarn(full, code, withName, rows, block) {
+  var m = lotMix(full, code, rows);
   if (!m) return '';
-  var h = '<div class="mix"><div class="mt">⚠ 피킹존에 다른 LOT이 있어요</div>' +
+  var blk = !!(block && lotBlocked(full, code, rows)), ok = blk && S.form && S.form.lotOk === code;
+  var h = '<div class="mix"><div class="mt">' + (blk ? '🚫 넣지 마세요 — 피킹존에 다른 LOT이 남아 있어요' : '⚠ 피킹존에 다른 LOT이 있어요') + '</div>' +
     (withName ? '<div class="mn">' + esc(itemOf(code).name) + '</div>' : '') +
     '<div class="mr"><span class="mk">피킹존에 있는 것</span>';
   m.other.forEach(function (e) {
@@ -550,6 +562,9 @@ function mixWarn(full, code, withName) {
   });
   h += '</div><div class="mr"><span class="mk">지금 꺼내는 것 (' + esc(shortOf(full)) + ')</span>';
   m.mine.forEach(function (r) { h += lotChips(r.lot, r.exp); });
+  if (blk) return h + '</div><div class="ms">옛 LOT를 다 쓴 뒤에 꺼내 주세요. 이미 꺼냈으면 제자리에 돌려놓아 주세요</div></div>' +
+    '<label class="chk' + (ok ? ' on' : '') + '"><input type="checkbox" ' + (ok ? 'checked' : '') +
+    ' onchange="S.form.lotOk=this.checked?S.form.code:\'\';render()"> 피킹존을 직접 봤어요 — 옛 LOT는 다 써서 없어요</label>';
   return h + '</div><div class="ms">되도록 섞이지 않게 넣어 주세요 (저장은 돼요)</div></div>';
 }
 function bigBtn(cls, on, ic, t, sub) {
@@ -749,7 +764,7 @@ function refillBox(full, code, st) {
       '<div class="rfl"><span class="mk">새 LOT (내릴 파레트)</span>' + lotChips(c.lot, c.exp) + '</div>';
   } else h += lotChips(c.lot, c.exp);
   h += '<div class="qty"><b>' + n(c.avail) + '</b>개' + (per ? ' · 약 ' + Math.ceil(c.avail / per) + '박스' : '') + '</div>';
-  if (R.state === 'change') h += '<div class="rfe">같은 LOT이 Bulk에 없어요 — 피킹존에서 LOT이 섞이지 않게 주의해 주세요</div>';
+  if (R.state === 'change') h += '<div class="rfe">같은 LOT이 Bulk에 없어요 — 1단에 내리는 건 되지만, 피킹존 옛 LOT를 다 쓴 뒤에 꺼내 주세요</div>';
   if (R.earlier) h += '<div class="rfe">유통기한이 더 빠른 LOT도 있어요: ' + esc(shortOf(R.earlier.loc)) + ' · LOT ' + esc(R.earlier.lot) +
     (R.earlier.exp ? ' (' + esc(R.earlier.exp) + ')' : '') + '</div>';
   h += '</div>';
@@ -779,6 +794,7 @@ function viewUpper(p) {
 }
 // 1단 재고 카드 + 박스 수 + [재고X] + [저장]
 function pickPart(p, st) {
+  S._stop = false;
   var codes = uniq(st.rows.map(function (r) { return r.code; }));
   if (!codes.length && st.code) codes = [st.code];   // 내린 파레트가 재고 현황에 안 보일 때 (현황이 이미 바뀜 등)
   var f = S.form;
@@ -805,7 +821,8 @@ function pickPart(p, st) {
   }
   h += '</div>';
   if (!f.code) return h;
-  h += mixWarn(st.mode === 'refilled' ? st.src : p.full, f.code, false);   // 11/24 피킹존에 다른 LOT이면 빨간 경고 (막지는 않음)
+  h += mixWarn(st.mode === 'refilled' ? st.src : p.full, f.code, false, st.rows, true);   // 11/24 피킹존에 다른 LOT이면 빨간 경고 · 12/22 옛 LOT이 남았으면 저장 막기(rows: 자리가 새 LOT으로 채워진 뒤에도 보이게)
+  S._stop = lotStop(f, st.mode === 'refilled' ? st.src : p.full, st.rows);
   h += '<div class="card"><h3>Picking으로 꺼낸 박스 수</h3>';
   if (!f.empty) {
     h += boxPad(f);
@@ -817,7 +834,7 @@ function pickPart(p, st) {
     (f.empty ? '✓ 다 꺼냄 · 이 자리 비었어요 (재고X)' : '🚫 다 꺼냈어요 · 이 자리 비었어요 (재고X)') + '</button>';
   h += '<div id="fSum"></div></div>';
   var ready = (parseInt(f.boxes || '0', 10) || 0) > 0 || (parseInt(f.units || '0', 10) || 0) > 0 || f.empty;
-  h += bigBtn(ready ? 'huge' : 'huge off', 'savePick()', '✓', saveLabel(f)).replace('<button ', '<button id="saveBtn" ');
+  h += bigBtn(ready && !S._stop ? 'huge' : 'huge off', 'savePick()', '✓', saveLabel(f)).replace('<button ', '<button id="saveBtn" ');
   setTimeout(sumUpd, 0);
   return h;
 }
@@ -970,15 +987,17 @@ function boxPad(f) {
 }
 function pickBoxes(k) { S.form.boxes = k; S.form.units = ''; render(); }
 function saveLabel(f) {
+  if (f.kind === 'pick' && S._stop) return 'LOT이 달라서 저장할 수 없어요';
   var b = parseInt(f.boxes || '0', 10) || 0, u = parseInt(f.units || '0', 10) || 0;
   return u > 0 ? '저장 — 낱개 ' + n(u) + '개' : b > 0 ? '저장 — ' + b + '박스' : f.empty ? '저장 — 재고X (다 꺼냄)' : '박스 수를 먼저 눌러 주세요';
 }
 function viewPick(p) {
   var f = S.form, it = f.code ? itemOf(f.code) : null;
+  S._stop = lotStop(f, p.full);
   S._avail = f.code ? stockAt(p.full).filter(function (r) { return r.code === f.code; }).reduce(function (a, r) { return a + r.avail; }, 0) : 0;
   S._per = it ? it.per : 0;
   var h = '<div class="card"><h3>📦 ' + lc(p.full) + ' → Picking으로 꺼냈어요</h3>' + productPicker(f.codes, f.code, p.full);
-  h += mixWarn(p.full, f.code, false);   // 11/24 피킹존에 다른 LOT이 있으면 빨간 경고
+  h += mixWarn(p.full, f.code, false, null, true);   // 11/24 피킹존에 다른 LOT이 있으면 빨간 경고 · 12/22 옛 LOT이 남았으면 저장 막기
   h += '<p>꺼낸 박스 수를 눌러 주세요</p>' + boxPad(f);
   h += '<label class="chk' + (f.empty ? ' on' : '') + '"><input type="checkbox" ' + (f.empty ? 'checked' : '') +
     ' onchange="S.form.empty=this.checked;render()"> 다 꺼내서 이 자리가 비었어요 (재고X)</label>';
@@ -987,7 +1006,7 @@ function viewPick(p) {
     : '<button class="small" onclick="S.form.unitsOn=true;render()">낱개 수량으로 넣기</button>';
   h += '<div id="fSum"></div></div>';
   var ready = (parseInt(f.boxes || '0', 10) || 0) > 0 || (parseInt(f.units || '0', 10) || 0) > 0 || f.empty;
-  h += bigBtn(ready ? 'huge' : 'huge off', 'savePick()', '✓', saveLabel(f)) + bigBtn('gray', 'back()', '←', '뒤로');
+  h += bigBtn(ready && !S._stop ? 'huge' : 'huge off', 'savePick()', '✓', saveLabel(f)) + bigBtn('gray', 'back()', '←', '뒤로');
   setTimeout(sumUpd, 0);
   return h;
 }
@@ -1007,13 +1026,17 @@ function sumUpd() {
   var sb = $('saveBtn') || document.querySelector('.big.huge');   // 11/23 직접 넣기로 숫자를 칠 때도 저장 단추 글이 따라가게 (12/11 자리 화면도)
   if (sb && (S.view === 'pick' || S.view === 'back' || S.view === 'loc')) {
     var bx = sb.querySelector('.bx'); if (bx && bx.firstChild) bx.firstChild.textContent = saveLabel(f);
-    sb.classList.toggle('off', !(b > 0 || u > 0 || ((S.view === 'pick' || S.view === 'loc') && f.empty)));
+    sb.classList.toggle('off', !(b > 0 || u > 0 || ((S.view === 'pick' || S.view === 'loc') && f.empty)) || (f.kind === 'pick' && !!S._stop));
   }
 }
 function savePick() {
   var f = S.form, p = parseLoc(S.loc);
   var b = parseInt(f.boxes || '0', 10) || 0, u = parseInt(f.units || '0', 10) || 0;
   if (!f.code) { S.msg = { t: 'err', s: '품목을 골라 주세요' }; render(); return; }
+  var st = S.view === 'loc' ? state1(p) : null;   // 12/22 진짜 막이: 화면과 같은 기준으로 다시 따짐 (다른 LOT이 남았고 [다 써서 없어요] 확인도 없으면 저장 안 함)
+  if (lotStop(f, st && st.mode === 'refilled' ? st.src : p.full, st ? st.rows : null)) {
+    S.msg = { t: 'err', s: 'LOT이 달라서 저장할 수 없어요 — 피킹존에 다른 LOT이 남아 있어요. 옛 LOT를 다 썼으면 피킹존을 직접 보고 [옛 LOT는 다 써서 없어요]를 눌러 주세요' }; render(); return;
+  }
   if (!f.empty && b <= 0 && u <= 0) { S.msg = { t: 'err', s: '박스 수를 넣어 주세요' }; render(); return; }
   var q = u > 0 ? u : b * S._per;
   if (!f.empty && S._avail && q > S._avail &&

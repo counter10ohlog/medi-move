@@ -119,6 +119,13 @@
   .route .ra { align-self:center; font-size:28px; font-weight:900; color:var(--go); }
   /* 안내 상자 */
   .sum { background:var(--go-soft); color:var(--go-ink); border:1px solid var(--go-line); border-radius:12px; padding:10px 14px; margin:10px 0; font-weight:800; font-size:18px; }
+  /* 2026-12-24 김문수 님 "2박스를 빼면 박스가 얼마나 남는지도 잘 보이게 — 제대로 된 건지 확인하면서 지나가게" → 꺼낸 뒤 이 자리에 남는 양 (큰 숫자) */
+  .remain { background:#fff; border:3px solid var(--ink); border-radius:14px; padding:10px 14px 12px; margin:10px 0; text-align:center; }
+  .remain .rh { font-size:16px; font-weight:800; color:var(--ink2); }
+  .remain .rn { font-size:24px; font-weight:900; color:var(--ink); line-height:1.15; margin:2px 0; }
+  .remain .rn b { font-size:52px; }
+  .remain .rs { font-size:15px; font-weight:700; color:var(--ink2); }
+  .remain.zero { border-color:var(--amber); background:var(--amber-soft); }
   .warn { background:var(--amber-soft); color:var(--amber-ink); border:1px solid var(--amber-line); border-radius:12px; padding:10px 14px; margin:10px 0; font-size:15px; }
   .warn .pb { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
   .err { background:var(--red-soft); color:var(--red-ink); border:1px solid var(--red-line); border-radius:12px; padding:10px 14px; margin:10px 0; font-weight:700; }
@@ -249,7 +256,8 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-24a';   // 12/24 a: 어느 주소에서 설치해도 아이콘은 첫 화면(주소에서 ?loc= 를 뗌)
+var VERSION = '2026-12-24b';   // 12/24 b: 박스 수를 누르면 '꺼내고 나면 이 자리에 남는 양'을 큰 숫자로 + 저장 확인 화면에도 (오늘 이 자리에서 이미 꺼낸 것은 빼고 셈)
+                               // 12/24 a: 어느 주소에서 설치해도 아이콘은 첫 화면(주소에서 ?loc= 를 뗌)
                                // 12/22 a: 피킹존에 다른 LOT이 남았으면 Bulk→Picking 저장 막기(옛 LOT 다 썼다고 확인하면 저장) · 12/21 a: 보충 목록 위 [⬇ 1단 곧 빔] 미리 알림 + 1단 자리 화면 아래 같은 알림(곧 빔 뒤 LOT 바뀜 경고) · 12/18 a: [📋 오늘 아침 재고이동 확인하기] 보충 목록(동선 순서·✅ 체크·확인 후 전송) + 17시 뒤 [🌙 내일 것 미리 채우기]
                                // (아래는 12/14 c)   // 12/14 c: 빈 남는 자리(같은 품목의 원래 1단 자리가 따로 있음)는 그 품목 대신 품목 목록 · 원래 자리도 [다른 제품 넣기] · 품목 찾기 초성 검색(ㅁㅂㅌ)
                                // 12/14 b: 1단 자리 화면에 [↩ Bulk로 이동하기] 단추 다시 (피킹존에 둘 자리가 없을 때) · [보내기] 확인 창에 품목 목록 + 'EMP 등록할까요?'
@@ -815,6 +823,7 @@ function pickPart(p, st) {
   var mine = st.rows.filter(function (r) { return r.code === f.code; });
   S._avail = mine.reduce(function (a, r) { return a + r.avail; }, 0);
   S._per = it ? it.per : 0;
+  S._taken = f.code ? takenAfter(p.full, f.code, sinceOf(st)) : 0;   // 12/24 재고 현황 뒤 이 자리에서 이미 꺼낸 것 (남는 양 계산에서 뺌)
   var h = '<div class="card"><h3>📦 지금 이 자리' + (S.data.stockTime ? ' <span class="when">' + esc(String(S.data.stockTime).slice(5, 16).replace('T', ' ')) + ' 재고 현황 기준</span>' : '') + '</h3>';
   if (st.mode === 'refilled') h += '<div class="ok" style="font-size:15px;margin:0 0 8px">오늘 ' + esc(hhmm(st.since)) + ' ' + lc(st.src) + '에서 내린 파레트예요</div>';
   if (codes.length > 1) {
@@ -828,6 +837,7 @@ function pickPart(p, st) {
     h += '<div class="prod">' + prodHead(f.code, it.name) + mine.map(function (r) { return lotChips(r.lot, r.exp); }).join('') +
       '<div class="qty"><b>' + n(S._avail) + '</b>개' + (S._per ? ' · 약 ' + Math.ceil(S._avail / S._per) + '박스 <span class="sub">(박스당 ' + S._per + ')</span>' : '') + '</div></div>';
   }
+  if (S._taken > 0) h += '<div class="warn" style="margin-bottom:0">오늘 이 자리에서 이미 <b>' + esc(boxesOf(S._taken, S._per)) + '</b> 꺼냄 → 지금 <b>' + esc(boxesOf(Math.max(0, S._avail - S._taken), S._per)) + '</b> (' + n(Math.max(0, S._avail - S._taken)) + '개)</div>';
   h += '</div>';
   if (!f.code) return h;
   h += mixWarn(st.mode === 'refilled' ? st.src : p.full, f.code, false, st.rows, true);   // 11/24 피킹존에 다른 LOT이면 빨간 경고 · 12/22 옛 LOT이 남았으면 저장 막기(rows: 자리가 새 LOT으로 채워진 뒤에도 보이게)
@@ -995,6 +1005,27 @@ function boxPad(f) {
   return h + '</div><div class="nums" style="grid-template-columns:1fr"><button class="more" onclick="S.form.typeBoxes=true;S.form.boxes=7;render()">7박스 이상 · 직접 넣기</button></div>';
 }
 function pickBoxes(k) { S.form.boxes = k; S.form.units = ''; render(); }
+// ---- 2026-12-24 김문수 님 "2박스를 빼면 박스가 얼마나 남는지도 잘 보이게 — 제대로 된 건지 확인하면서 지나가게"
+//   남는 양 = 재고 현황 개수 − 재고 현황 뒤에 이 자리에서 이미 꺼냈다고 적은 것(takenAfter) − 지금 꺼내는 것. 박스 수는 위 '약 N박스'와 같게 올림
+function takenAfter(full, code, since) {
+  var per = itemOf(code).per;
+  return liveLog().filter(function (r) { return r.kind === 'pick' && r.loc === full && r.code === code && !r.empty && String(r.time) > since; })
+    .reduce(function (a, r) { return a + planQty(r, per); }, 0);
+}
+// 어느 시각 뒤의 꺼냄을 뺄지: 재고 현황 기준 시각, 오늘 위에서 내린 파레트면 내린 시각 (둘 중 늦은 쪽)
+function sinceOf(st) {
+  var a = String(S.data.stockTime || '').replace('T', ' ').slice(0, 19), b = st && st.mode === 'refilled' ? String(st.since || '') : '';
+  return a > b ? a : b;
+}
+function boxesOf(q, per) { return per ? (q % per ? '약 ' : '') + Math.ceil(q / per) + '박스' : n(q) + '개'; }
+function remainBox(have, q, per, head, hint) {
+  if (!(have > 0) || !(q > 0) || q > have) return '';
+  var left = have - q;
+  return '<div class="remain' + (left ? '' : ' zero') + '"><div class="rh">' + head + '</div>' +
+    '<div class="rn">' + (per ? (left % per ? '약 ' : '') + '<b>' + Math.ceil(left / per) + '</b>박스' : '<b>' + n(left) + '</b>개') + '</div>' +
+    '<div class="rs">' + (per ? n(left) + '개 · ' : '') + boxesOf(have, per) + '에서 ' + (per && q % per ? n(q) + '개' : boxesOf(q, per)) + ' 꺼냄</div>' +   // 낱개로 넣었으면 '약 2박스' 말고 개수 그대로
+    (!left && hint ? '<div class="rs">다 꺼냈으면 [재고X]를 눌러 주세요</div>' : '') + '</div>';
+}
 function saveLabel(f) {
   if (f.kind === 'pick' && S._stop) return 'LOT이 달라서 저장할 수 없어요';
   var b = parseInt(f.boxes || '0', 10) || 0, u = parseInt(f.units || '0', 10) || 0;
@@ -1005,6 +1036,7 @@ function viewPick(p) {
   S._stop = lotStop(f, p.full);
   S._avail = f.code ? stockAt(p.full).filter(function (r) { return r.code === f.code; }).reduce(function (a, r) { return a + r.avail; }, 0) : 0;
   S._per = it ? it.per : 0;
+  S._taken = f.code ? takenAfter(p.full, f.code, sinceOf(null)) : 0;
   var h = '<div class="card"><h3>📦 ' + lc(p.full) + ' → Picking으로 꺼냈어요</h3>' + productPicker(f.codes, f.code, p.full);
   h += mixWarn(p.full, f.code, false, null, true);   // 11/24 피킹존에 다른 LOT이 있으면 빨간 경고 · 12/22 옛 LOT이 남았으면 저장 막기
   h += '<p>꺼낸 박스 수를 눌러 주세요</p>' + boxPad(f);
@@ -1031,6 +1063,7 @@ function sumUpd() {
   if (f.empty && S._avail) h += '<div class="warn">재고X: 남은 ' + n(S._avail) + '개를 다 꺼낸 것으로 기록해요' +
       (per && b && Math.ceil(S._avail / per) !== b ? ' (재고 현황으로는 ' + Math.ceil(S._avail / per) + '박스예요. 다시 세어 보기)' : '') + '</div>';
   else if (!f.empty && S._avail && q > S._avail) h += '<div class="warn">재고 현황(' + n(S._avail) + '개)보다 많아요. 다 꺼냈으면 재고X를 눌러 주세요.</div>';
+  if (f.kind === 'pick' && !f.empty) h += remainBox(S._avail - (S._taken || 0), q, per, '꺼내고 나면 이 자리에 남는 양', true);   // 12/24 남는 박스 수 크게
   el.innerHTML = h;
   var sb = $('saveBtn') || document.querySelector('.big.huge');   // 11/23 직접 넣기로 숫자를 칠 때도 저장 단추 글이 따라가게 (12/11 자리 화면도)
   if (sb && (S.view === 'pick' || S.view === 'back' || S.view === 'loc')) {
@@ -1050,6 +1083,7 @@ function savePick() {
   var q = u > 0 ? u : b * S._per;
   if (!f.empty && S._avail && q > S._avail &&
       !confirm('재고 현황(' + n(S._avail) + '개)보다 많아요 (' + n(q) + '개).\n다 꺼냈으면 [취소]를 누르고 재고X를 눌러 주세요.\n그래도 이대로 저장할까요?')) return;
+  S._remain = f.empty ? '' : remainBox(S._avail - (S._taken || 0), q, S._per, '이제 이 자리에 남은 양');   // 12/24 저장 확인 화면에도 남은 박스 수
   send({ kind: 'pick', loc: p.full, code: f.code, name: itemOf(f.code).name, boxes: b, units: u, empty: !!f.empty });
 }
 
@@ -1194,7 +1228,8 @@ function send(rec) {
   S.data.log.push(Object.assign({ date: rec.time.slice(0, 10), status: '보내는 중' }, rec));
   saveCache();
   // 11/23 저장 뒤 화면 가득 큰 확인 + 휴대폰 진동 2초(김문수 님 "진동은 짧게 2초만") + 10초 동안 [방금 것 취소] → 10초 뒤 자리 화면으로
-  S.done = { rec: rec, at: Date.now(), offline: navigator.onLine === false };
+  S.done = { rec: rec, at: Date.now(), offline: navigator.onLine === false, remain: S._remain || '' };
+  S._remain = '';   // savePick만 채움 — 다른 저장(내림·되돌림)에는 안 따라가게
   S.view = 'done'; S.form = null; S.msg = null;
   try { if (navigator.vibrate) navigator.vibrate(2000); } catch (e) {}
   render();
@@ -1222,6 +1257,7 @@ function viewDone() {
   var dp = down && S.data ? parseLoc(r.loc) : null, dsp = dp ? spareOf(dp.full) : null;   // 12/14 남는 자리면 같은 품목 대신 품목 고르기
   var h = '<div class="card done"><div class="dk">✓</div><div class="dt">저장했어요</div><div class="dr">' + w.route + '</div>' +
     '<div class="dn">' + esc(r.name || itemOf(r.code).name) + (w.cnt ? ' · ' + esc(w.cnt) : '') + '</div>' +
+    (S.done.remain || '') +
     // 12/11 김문수 님 "오전 재고보충은 10가지 넘게 — 하나씩 저장하면 아래 목록에 쌓이고 한 번에 보내기" → 지금 몇 건째인지 크게
     (un ? '<div class="cnt">📋 보낼 목록 ' + un + '건째</div>' : '') +
     (S.done.offline ? '<div class="warn">인터넷이 안 돼서 휴대폰에 저장했어요 — 연결되면 보내요</div>' : '') +

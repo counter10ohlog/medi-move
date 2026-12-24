@@ -243,6 +243,33 @@
   .fqr { display:flex; gap:8px; margin:4px 0 8px; } .fqr input { flex:1; min-width:0; } .fqr .small { flex:none; }
   .fi { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:0; border:0; background:none; text-align:left; color:var(--ink); font:inherit; } .fi > span { flex:1; min-width:0; } .fi i { font-style:normal; color:var(--mute); } .fi .sub { margin-top:4px; }
   #fqList .pbx { white-space:nowrap; } .plrow.pkz { background:var(--gray-soft); box-shadow:none; }
+  /* 2026-12-24 e 김문수 님 "좀 더 보기 편하게 · 스크롤 많이 안 하는 쪽" — 큰 숫자(자리·박스·남는 양)는 두고 빈칸과 겹치는 글만 줄임 */
+  .bar { padding:7px 14px; margin-bottom:10px; } .card { padding:12px 14px; margin:10px 0; } .hero { padding:7px 14px 8px; margin-bottom:10px; } .foot { margin-top:14px; }
+  .big { min-height:54px; padding:9px 14px; margin:8px 0; } .big.huge { min-height:64px; font-size:22px; } .big .bc { float:right; font-weight:900; }
+  .prod > .pn, .prod > .pc, .fi .pn, .fi .pc { display:inline; } .prod > .pc, .fi .pc { margin-left:6px; }
+  .two { display:flex; gap:8px; align-items:stretch; margin:8px 0; } .two > * { flex:1; min-width:0; margin:0; } .two .ok { font-size:16px; padding:8px 12px; display:flex; align-items:center; } .two button.small { flex:none; }
+  .two .big { font-size:16px; gap:4px; padding:9px 10px; } .two .big .ic { width:22px; font-size:18px; }
+  .nums { grid-template-columns:repeat(4, 1fr); gap:8px; } .nums button { height:56px; border-radius:14px; font-size:30px; padding:0; } .nums button.more { font-size:16px; line-height:1.2; }
+  .emptyBtn { min-height:46px; margin:8px 0 0; font-size:16px; }
+  #fSum .sum { background:none; border:0; padding:0; margin:8px 0 0; font-size:15px; text-align:center; }
+  .remain { display:grid; grid-template-columns:1fr auto; column-gap:10px; align-items:center; text-align:left; padding:6px 14px; margin:8px 0 0; }
+  .remain .rh { align-self:end; line-height:1.3; } .remain .rs { align-self:start; font-size:14px; line-height:1.35; } .remain .rn { grid-column:2; grid-row:1 / span 2; white-space:nowrap; margin:0; } .remain .rs + .rs { grid-column:1 / -1; }
+  .done { padding:14px 14px 12px; } .done .remain { display:block; text-align:center; margin:10px 0; } .done .dt { margin:0 0 2px; } .done .dt i { font-style:normal; color:var(--go); } .done .next { margin-top:10px; padding:9px 12px; font-size:17px; } .done .cnt { margin-top:4px; }
+  .plh { display:flex; align-items:center; gap:4px 10px; flex-wrap:wrap; } .plh h3 { flex:1; margin:0; } .plh .sub { width:100%; font-size:13.5px; }
+  .plrow { padding:8px 12px; margin:8px 0; border-radius:14px; } .plrow .pt { margin-bottom:2px; } .plrow .lc { font-size:23px; padding:0 9px; } .plrow .pbx b { font-size:32px; } .plrow .pbx small { display:inline; margin-left:6px; } .plrow .pn { font-size:18px; }
+  .plrow .ids { margin:3px 0 0; } .plrow .ids + .ids { margin-top:4px; } .plrow .lot { font-size:17px; padding:0 8px; } .plrow .exp { font-size:14.5px; padding:1px 8px; } .plrow .exp em { display:none; } .plrow .fr { margin-top:4px; }
+  .plrow .ids .fl { font-size:14px; padding:1px 8px; } .plrow .cn { font-size:14px; font-weight:700; color:var(--mute); }
+  #fqList .prod { padding:0; scroll-margin:60px 0 90px; } #fqList .prod .plrow:last-child { margin-bottom:12px; }
+  .fi { min-height:50px; padding:6px 0; } .fi .pn { font-size:17px; } .fi .r { flex:none; display:flex; align-items:center; gap:6px; font-size:14px; color:var(--mute); white-space:nowrap; } .fi .r .lc { font-size:17px; }
+  .sub + .prod { border-top:0; padding-top:2px; } .card > .prod:last-child { padding-bottom:0; } .prod .ids { margin:5px 0 0; } .prod .qty { margin-top:3px; }
+  .fi .r { margin-top:2px; } .fi > span > .r { display:flex; } .plrow .fl { margin:0; } .plrow .pn .fl { font-size:14px; padding:0 8px; vertical-align:1px; } .two .big.plink { margin:0; } .done .next { font-size:16px; }
+  .prod .lot { font-size:18px; padding:1px 8px; } .prod .exp { font-size:15px; padding:2px 8px; } .prod .plrow .lot { font-size:17px; } .prod .plrow .exp { font-size:14.5px; }
+  .plrow .pt { gap:7px; } .plrow .lv { font-size:14px; padding:0 8px; } .plrow .pbx { white-space:nowrap; } .plrow .cn { font-size:13.5px; }
+  .bar { padding:5px 14px; margin-bottom:8px; } .hero { padding:5px 14px 6px; margin-bottom:8px; } .hero .hloc { font-size:46px; } .card { margin:8px 0; } .card h3 { margin-bottom:5px; }
+  .nums button { height:53px; } .emptyBtn { min-height:44px; } .big.huge { min-height:58px; font-size:20px; } .remain { padding:4px 14px; } .remain .rn b { font-size:50px; } .remain .rn { line-height:1.08; } .remain .rs { font-size:13px; }
+  .done .remain .rs { font-size:17px; } .done .remain .rn b { font-size:88px; } .plh .plc b { font-size:28px; }
+  #banner.send { padding:6px 14px calc(6px + env(safe-area-inset-bottom)); } #banner.send button { height:44px; } #banner.send .bt2 { font-size:15px; }
+  #fqList .plrow .pt { gap:6px; } #fqList .plrow .lc { font-size:21px; padding:0 8px; } #fqList .plrow .pbx b { font-size:30px; }
   .plsec { margin:18px 2px 2px; font-size:15px; font-weight:900; color:var(--mute); }
   @media (max-width:360px) { .hero .hloc { font-size:42px; } .route .rb b { font-size:28px; } .pn { font-size:19px; } .big { font-size:18px; } }
 </style>
@@ -257,7 +284,8 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-24d';   // 12/24 d: 첫 화면 '자리 고르기' → 제품명 검색(초성·코드도) — 찾으면 자리·LOT·박스 수, 누르면 그 자리로. 자리 번호(K1-03)를 쳐도 열림
+var VERSION = '2026-12-24e';   // 12/24 e: 형 "스크롤 많이 안 하게" — 자리 한 곳 = 두 줄, 숫자 버튼 4칸씩, 남는 양은 옆으로, 첫 화면·목록 줄임
+                               //   // 12/24 d: 첫 화면 '자리 고르기' → 제품명 검색(초성·코드도) — 찾으면 자리·LOT·박스 수, 누르면 그 자리로. 자리 번호(K1-03)를 쳐도 열림
                                // 12/24 c: 저장 뒤 저절로 안 넘어감 — 남은 양을 확인하고 [확인했어요 · 다음 피킹]을 눌러야 목록의 다음 자리로
                                // 12/24 b: 박스 수를 누르면 '꺼내고 나면 이 자리에 남는 양'을 큰 숫자로 + 저장 확인 화면에도 (오늘 이 자리에서 이미 꺼낸 것은 빼고 셈)
                                // 12/24 a: 어느 주소에서 설치해도 아이콘은 첫 화면(주소에서 ?loc= 를 뗌)
@@ -496,7 +524,7 @@ function lvTag(level) { return '<span class="lv' + (level === 1 ? ' l1' : '') + 
 function prodHead(code, name) { return '<div class="pn">' + esc(name || itemOf(code).name) + '</div><div class="pc">' + esc(code) + '</div>'; }
 function lotChips(lot, exp) {
   if (!lot && !exp) return '';
-  return '<div class="ids">' + (lot ? '<span class="lot"><i>LOT</i>' + esc(lot) + '</span>' : '') + (exp ? '<span class="exp"><i>유통기한</i>' + esc(exp) + '</span>' : '') + '</div>';
+  return '<div class="ids">' + (lot ? '<span class="lot"><i>LOT</i>' + esc(lot) + '</span>' : '') + (exp ? '<span class="exp"><i>유통<em style="font-style:normal">기한</em></i>' + esc(exp) + '</span>' : '') + '</div>';
 }
 // 그 자리에 있는 그 품목의 LOT (재고 현황 기준, 같은 LOT은 한 번만)
 function lotsAt(full, code) {
@@ -593,8 +621,8 @@ function bigBtn(cls, on, ic, t, sub) {
 }
 function hero(p) {
   if (!p) return '<div class="hero"><div class="hl"><div class="hk">재고이동 기록</div><div class="hnone">자리 QR을 찍거나 아래에서 제품을 찾아 주세요</div></div></div>';
-  return '<div class="hero"><div class="hl"><div class="hk">지금 자리</div><div class="hloc">' + esc(p.short) + '</div></div>' +
-    '<div class="hr">' + lvTag(p.level) + '<br>' + esc(p.row) + '줄 ' + p.bay + '번 칸<span class="full">' + esc(p.full) + '</span></div></div>';
+  return '<div class="hero"><div class="hl"><div class="hloc">' + esc(p.short) + '</div></div>' +
+    '<div class="hr">' + lvTag(p.level) + ' ' + esc(p.row) + '줄 ' + p.bay + '번 칸<span class="full">' + esc(p.full) + '</span></div></div>';
 }
 
 // ---------------------------------------------------------------- 화면
@@ -609,8 +637,7 @@ function render() {
   S._late = false;
   h += '<div class="bar">' + LOGO + '<div class="bt"><b>메디포스트</b><small>재고이동 · 오현물류</small></div>';
   h += '<div class="who">' + (S.worker ? '<b>' + esc(S.worker) + '</b> · <a href="#" onclick="S.view=\'who\';S.msg=null;render();return false">바꾸기</a><br>' : '') + '<a href="diary.html">📝 업무일지</a>' + (S.worker && S.view !== 'who' ? ' <a href="#" class="tb" onclick="openToday();return false">🕘 오늘 내역</a>' : '') + '</div></div>';
-  if (S.view === 'loc' && S.data && planOf(S.data)) h += '<button class="small plink" onclick="openPlan()">📋 오늘 보충 목록 보기</button>';   // QR로 열었을 때도 목록으로 갈 수 있게
-  if (S.view !== 'who' && S.view !== 'done' && S.view !== 'today' && S.view !== 'plan' && S.view !== 'planConfirm' && S.view !== 'moon') h += hero(p);
+  if (S.view !== 'who' && S.view !== 'done' && S.view !== 'today' && S.view !== 'plan' && S.view !== 'planConfirm' && S.view !== 'moon' && (p || (S.view !== 'choose' && S.view !== 'loc'))) h += hero(p);
   if (S.msg && (S.view !== 'done' || S.msg.t === 'err')) h += '<div class="' + S.msg.t + '">' + esc(S.msg.s) + '</div>';
   var pd = S.view !== 'who' ? pendGet() : null;
   if (pd && S.view !== 'waitdest' && S.view !== 'confirmMove') {   // 옮기는 중인데 다른 화면에 있을 때
@@ -834,7 +861,7 @@ function pickPart(p, st) {
   S._avail = mine.reduce(function (a, r) { return a + r.avail; }, 0);
   S._per = it ? it.per : 0;
   S._taken = f.code ? takenAfter(p.full, f.code, sinceOf(st)) : 0;   // 12/24 재고 현황 뒤 이 자리에서 이미 꺼낸 것 (남는 양 계산에서 뺌)
-  var h = '<div class="card"><h3>📦 지금 이 자리' + (S.data.stockTime ? ' <span class="when">' + esc(String(S.data.stockTime).slice(5, 16).replace('T', ' ')) + ' 재고 현황 기준</span>' : '') + '</h3>';
+  var h = '<div class="card">' + (S.data.stockTime ? '<div class="sub">📦 ' + esc(String(S.data.stockTime).slice(5, 16).replace('T', ' ')) + ' 재고 현황 기준</div>' : '');
   if (st.mode === 'refilled') h += '<div class="ok" style="font-size:15px;margin:0 0 8px">오늘 ' + esc(hhmm(st.since)) + ' ' + lc(st.src) + '에서 내린 파레트예요</div>';
   if (codes.length > 1) {
     h += '<p class="sub">이 자리에 품목이 여러 개예요. 꺼낸 품목을 눌러 주세요</p>';
@@ -857,10 +884,10 @@ function pickPart(p, st) {
     h += boxPad(f);
     h += f.unitsOn
       ? '<p>낱개 수량 (박스로 안 맞을 때만)</p><input type="number" inputmode="numeric" id="fUnits" value="' + esc(f.units) + '" oninput="S.form.units=this.value;sumUpd()" placeholder="개">'
-      : '<button class="small" style="margin-top:8px" onclick="S.form.unitsOn=true;render()">낱개 수량으로 넣기</button>';
+      : '';
   }
   h += '<button class="emptyBtn' + (f.empty ? ' on' : '') + '" onclick="S.form.empty=!S.form.empty;S.form.boxes=\'\';S.form.units=\'\';S.form.typeBoxes=false;render()">' +
-    (f.empty ? '✓ 다 꺼냄 · 이 자리 비었어요 (재고X)' : '🚫 다 꺼냈어요 · 이 자리 비었어요 (재고X)') + '</button>';
+    (f.empty ? '✓ 다 꺼냄 · 이 자리 비었어요 (재고X)' : '🚫 다 꺼내서 비었어요 (재고X)') + '</button>';
   h += '<div id="fSum"></div></div>';
   var ready = (parseInt(f.boxes || '0', 10) || 0) > 0 || (parseInt(f.units || '0', 10) || 0) > 0 || f.empty;
   h += bigBtn(ready && !S._stop ? 'huge' : 'huge off', 'savePick()', '✓', saveLabel(f)).replace('<button ', '<button id="saveBtn" ');
@@ -900,7 +927,8 @@ function locTail(p) {
     h += '</div>';
   }
   h += myCard();
-  h += bigBtn('gray', 'S.view=\'choose\';S.msg=null;render()', '🔎', '제품명으로 자리 찾기');
+  h += '<div class="two">' + (S.data && planOf(S.data) && !(S.planOpen && S.planOpen.loc === p.full) ? bigBtn('gray plink', 'openPlan()', '📋', '보충 목록') : '') +   // QR로 열었을 때도 목록으로 갈 수 있게
+    bigBtn('gray', 'S.view=\'choose\';S.msg=null;render()', '🔎', '제품 찾기') + '</div>';
   return h;
 }
 
@@ -1002,17 +1030,18 @@ function startPick() {
 }
 // 11/23 박스 수: −/+ 대신 큰 숫자 버튼 [1]~[6] 한 번 누르기, 7박스 넘으면 [직접 넣기] (장갑 끼고도 누르기 쉽게)
 function boxPad(f) {
+  var un = f.unitsOn ? '' : ' onclick="S.form.unitsOn=true;render()">낱개로<br>넣기</button>';
   if (f.typeBoxes) {
     return '<div class="step"><button onclick="bump(-1)">−</button>' +
       '<input type="number" inputmode="numeric" id="fBoxes" value="' + esc(f.boxes) + '" oninput="S.form.boxes=this.value;sumUpd()">' +
       '<button onclick="bump(1)">+</button><span>박스</span></div>' +
-      '<button class="small" onclick="S.form.typeBoxes=false;S.form.boxes=\'\';render()">숫자 버튼으로 돌아가기</button>';
+      '<button class="small" onclick="S.form.typeBoxes=false;S.form.boxes=\'\';render()">숫자 버튼으로 돌아가기</button>' + (un ? ' <button class="small"' + un.replace('<br>', ' ') : '');
   }
   var h = '<div class="nums">';
   [1, 2, 3, 4, 5, 6].forEach(function (k) {
     h += '<button class="' + (String(f.boxes) === String(k) ? 'sel' : '') + '" onclick="pickBoxes(' + k + ')">' + k + '</button>';
   });
-  return h + '</div><div class="nums" style="grid-template-columns:1fr"><button class="more" onclick="S.form.typeBoxes=true;S.form.boxes=7;render()">7박스 이상 · 직접 넣기</button></div>';
+  return h + '<button class="more" onclick="S.form.typeBoxes=true;S.form.boxes=7;render()">7박스<br>이상</button>' + (un ? '<button class="more"' + un : '') + '</div>';
 }
 function pickBoxes(k) { S.form.boxes = k; S.form.units = ''; render(); }
 // ---- 2026-12-24 김문수 님 "2박스를 빼면 박스가 얼마나 남는지도 잘 보이게 — 제대로 된 건지 확인하면서 지나가게"
@@ -1039,7 +1068,7 @@ function remainBox(have, q, per, head, hint) {
 function saveLabel(f) {
   if (f.kind === 'pick' && S._stop) return 'LOT이 달라서 저장할 수 없어요';
   var b = parseInt(f.boxes || '0', 10) || 0, u = parseInt(f.units || '0', 10) || 0;
-  return u > 0 ? '저장 — 낱개 ' + n(u) + '개' : b > 0 ? '저장 — ' + b + '박스' : f.empty ? '저장 — 재고X (다 꺼냄)' : '박스 수를 먼저 눌러 주세요';
+  return u > 0 ? '저장 — 낱개 ' + n(u) + '개' : b > 0 ? '저장 — ' + b + '박스' + (S._per ? ' (' + n(b * S._per) + '개)' : '') : f.empty ? '저장 — 재고X (다 꺼냄)' : '박스 수를 먼저 눌러 주세요';
 }
 function viewPick(p) {
   var f = S.form, it = f.code ? itemOf(f.code) : null;
@@ -1054,7 +1083,7 @@ function viewPick(p) {
     ' onchange="S.form.empty=this.checked;render()"> 다 꺼내서 이 자리가 비었어요 (재고X)</label>';
   h += f.unitsOn
     ? '<p>낱개 수량 (박스로 안 맞을 때만)</p><input type="number" inputmode="numeric" id="fUnits" value="' + esc(f.units) + '" oninput="S.form.units=this.value;sumUpd()" placeholder="개">'
-    : '<button class="small" onclick="S.form.unitsOn=true;render()">낱개 수량으로 넣기</button>';
+    : '';
   h += '<div id="fSum"></div></div>';
   var ready = (parseInt(f.boxes || '0', 10) || 0) > 0 || (parseInt(f.units || '0', 10) || 0) > 0 || f.empty;
   h += bigBtn(ready && !S._stop ? 'huge' : 'huge off', 'savePick()', '✓', saveLabel(f)) + bigBtn('gray', 'back()', '←', '뒤로');
@@ -1073,7 +1102,7 @@ function sumUpd() {
   if (f.empty && S._avail) h += '<div class="warn">재고X: 남은 ' + n(S._avail) + '개를 다 꺼낸 것으로 기록해요' +
       (per && b && Math.ceil(S._avail / per) !== b ? ' (재고 현황으로는 ' + Math.ceil(S._avail / per) + '박스예요. 다시 세어 보기)' : '') + '</div>';
   else if (!f.empty && S._avail && q > S._avail) h += '<div class="warn">재고 현황(' + n(S._avail) + '개)보다 많아요. 다 꺼냈으면 재고X를 눌러 주세요.</div>';
-  if (f.kind === 'pick' && !f.empty) h += remainBox(S._avail - (S._taken || 0), q, per, '꺼내고 나면 이 자리에 남는 양', true);   // 12/24 남는 박스 수 크게
+  if (f.kind === 'pick' && !f.empty) { var rm = remainBox(S._avail - (S._taken || 0), q, per, '꺼낸 뒤 남는 양', true); h = rm && per && !(u > 0) ? rm : h + rm; }   // 12/24 남는 박스 수 크게
   el.innerHTML = h;
   var sb = $('saveBtn') || document.querySelector('.big.huge');   // 11/23 직접 넣기로 숫자를 칠 때도 저장 단추 글이 따라가게 (12/11 자리 화면도)
   if (sb && (S.view === 'pick' || S.view === 'back' || S.view === 'loc')) {
@@ -1158,7 +1187,7 @@ function viewBack(p) {
   h += '<p>되돌린 박스 수를 눌러 주세요</p>' + boxPad(f);
   h += f.unitsOn
     ? '<p>낱개 수량 (박스로 안 맞을 때만)</p><input type="number" inputmode="numeric" id="fUnits" value="' + esc(f.units) + '" oninput="S.form.units=this.value;sumUpd()" placeholder="개">'
-    : '<button class="small" onclick="S.form.unitsOn=true;render()">낱개 수량으로 넣기</button>';
+    : '';
   h += '<div id="fSum"></div></div>';
   var ready = (parseInt(f.boxes || '0', 10) || 0) > 0 || (parseInt(f.units || '0', 10) || 0) > 0;
   h += bigBtn(ready ? 'huge' : 'huge off', 'saveBack()', '✓', saveLabel(f)) + bigBtn('gray', 'back()', '←', '뒤로');
@@ -1288,7 +1317,7 @@ function doneNext(no) {
 function viewDone() {
   var r = S.done.rec, w = doneWhat(r), down = needDown(r), un = unsent().length, nx = planNext(r);
   var dp = down && S.data ? parseLoc(r.loc) : null, dsp = dp ? spareOf(dp.full) : null;   // 12/14 남는 자리면 같은 품목 대신 품목 고르기
-  var h = '<div class="card done"><div class="dk">✓</div><div class="dt">저장했어요</div><div class="dr">' + w.route + '</div>' +
+  var h = '<div class="card done"><div class="dt"><i>✓</i> 저장했어요</div><div class="dr">' + w.route + '</div>' +
     '<div class="dn">' + esc(r.name || itemOf(r.code).name) + (w.cnt ? ' · ' + esc(w.cnt) : '') + '</div>' +
     (S.done.remain || '') +
     // 12/11 김문수 님 "오전 재고보충은 10가지 넘게 — 하나씩 저장하면 아래 목록에 쌓이고 한 번에 보내기" → 지금 몇 건째인지 크게
@@ -1303,8 +1332,8 @@ function viewDone() {
     else if (p) h += refillBox(p.full, r.code, state1(p)) + otherBtn(p.full, true);
     if (!nx) h += bigBtn('gray', 'doneBack()', '⏱', '나중에 내릴게요');
   } else if (!nx) h += bigBtn('alt', 'doneBack()', '←', '이 자리 화면으로');
-  if (nx) h += nextBtn(nx, down) + bigBtn('gray', 'doneBack(1)', '←', '목록으로');
-  return h + bigBtn('gray', 'undoDone()', '↩', '방금 것 취소');
+  if (nx) h += nextBtn(nx, down);
+  return h + '<div class="two">' + (nx ? bigBtn('gray', 'doneBack(1)', '←', '목록으로') : '') + bigBtn('gray', 'undoDone()', '↩', '방금 것 취소') + '</div>';
 }
 function doneBack(toPlan) {
   if (!doneReady()) return;
@@ -1369,13 +1398,14 @@ function pickLeft(code, per) {
     else if (r.kind === 'back') add -= planQty(r, per);
   });
   var now = Math.max(0, have + add), sub = [];
-  if (per && now) sub.push(boxesOf(now, per));
   if (add) sub.push('재고 현황 ' + n(have) + '개 ' + (add > 0 ? '+ 오늘 꺼내 넣은 ' : '- 오늘 되돌린 ') + n(Math.abs(add)) + '개');
   if (all) sub.push('+ 오늘 다 꺼낸 자리 ' + all + '곳');
   if (stk !== have) sub.push('주문에 잡힌 ' + n(stk - have) + '개는 뺌');
-  return '<div class="plrow pkz"><div class="pt"><span class="lc pk">피킹존</span><span class="pbx"><b>' + n(now) + '</b>개</span></div>' + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '') + '</div>';
+  return '<div class="plrow pkz"><div class="pt"><span class="lc pk">피킹존</span><span class="pbx">' + (per && now ? '<span class="cn">' + boxesOf(now, per) + '</span> ' : '') + '<b>' + n(now) + '</b>개</span></div>' + (sub.length ? '<div class="sub">' + sub.join(' · ') + '</div>' : '') + '</div>';
 }
-var fOpen = {};   // 눌러서 펼친 품목 (12/24 형 "품목 누르면 나오도록" → 피킹존 남은 양 + 자리)
+var fOpen = '', fAll = '';
+function fTap(c) { fOpen = fOpen === c ? '' : c; fAll = ''; $('fqList').innerHTML = findList(); var e = document.querySelector('#fqList .prod.on'); if (e) e.scrollIntoView({ block: 'nearest' }); }   // 하나만 펼치고 화면 안에 들어오게
+//   // 눌러서 펼친 품목 (12/24 형 "품목 누르면 나오도록" → 피킹존 남은 양 + 자리)
 function findList() {
   var q = S.fq || '', m = q.toUpperCase().replace(/\s/g, '').match(/^([A-Z])(\d)-?(\d{1,2})$/), at = m && ROWS.indexOf(m[1]) >= 0 ? parseLoc(m[1] + m[2] + '-' + m[3]) : null;
   if (!qNorm(q)) return '<p class="sub">두 글자나 초성만 넣어도 돼요. 품목을 누르면 피킹존에 남은 양과 자리가 나와요. QR이 안 찍히면 자리 번호(예: K1-03)를 넣어 주세요</p>';
@@ -1395,18 +1425,19 @@ function findList() {
   if (!list.length) return '<p class="sub">찾는 제품이 없어요. 이름 일부만 넣어 보세요</p>';
   var h = '';
   list.slice(0, 15).forEach(function (c) {
-    var per = itemOf(c).per, spots = findSpots(c), live = spots.filter(function (x) { return !x.gone; }), on = list.length === 1 || fOpen[c];   // 품목이 하나면 바로 펼침
-    h += '<div class="prod"><button class="fi" aria-expanded="' + !!on + '" onclick="fOpen[\'' + esc(c) + '\']=!fOpen[\'' + esc(c) + '\'];$(\'fqList\').innerHTML=findList()"><span>' + prodHead(c, names[c]) +
-      (on ? '' : '<div class="sub">' + (live.length ? lc(live[0].p.full) + (live.length > 1 ? ' 외 ' + (live.length - 1) + '곳' : '') : '선반 자리 없음') + '</div>') + '</span>' + (list.length > 1 ? '<i>' + (on ? '▲' : '▼') + '</i>' : '') + '</button>';
+    var per = itemOf(c).per, spots = findSpots(c), live = spots.filter(function (x) { return !x.gone; }), on = list.length === 1 || fOpen === c;   // 품목이 하나면 바로 펼침
+    h += '<div class="prod' + (on ? ' on' : '') + '"><button class="fi" aria-expanded="' + !!on + '" onclick="fTap(\'' + esc(c) + '\')"><span><span class="pn">' + esc(names[c]) + '</span><span class="r">' +
+      (on ? '' : live.length ? lc(live[0].p.full) + (live.length > 1 ? ' 외 ' + (live.length - 1) + '곳' : '') : '자리 없음') + '<span class="pc">' + esc(c) + '</span></span></span>' + (list.length > 1 ? '<i>' + (on ? '▲' : '▼') + '</i>' : '') + '</button>';
     if (!on) { h += '</div>'; return; }
     h += pickLeft(c, per) + (spots.length ? '' : '<div class="sub"><b>선반 자리 없음</b></div>') + (etc[c] ? '<div class="sub">그 밖의 자리 ' + esc(Object.keys(etc[c]).join(', ')) + '</div>' : '');
-    spots.forEach(function (x) {
-      var left = x.gone || !x.rows.length ? '' : '<span class="pbx">' + (per ? (x.qty % per ? '약 ' : '') + '<b>' + Math.ceil(x.qty / per) + '</b>박스' : '<b>' + n(x.qty) + '</b>개') + '</span>';
+    var cut = fAll === c || spots.length < 7 ? spots.length : 5;
+    spots.slice(0, cut).forEach(function (x) {
+      var left = x.gone || !x.rows.length ? '' : '<span class="pbx">' + (per ? '<span class="cn">' + n(x.qty) + '개</span> ' + (x.qty % per ? '약 ' : '') + '<b>' + Math.ceil(x.qty / per) + '</b>박스' : '<b>' + n(x.qty) + '</b>개') + '</span>';
       h += '<button class="plrow' + (x.gone ? ' done' : '') + '" onclick="openFound(\'' + x.p.short + '\')"><div class="pt">' + lc(x.p.full) + lvTag(x.p.level) +
         (x.gone ? '<span class="tag bad">' + (x.p.level === 1 ? '오늘 다 꺼냄' : '오늘 옮김') + '</span>' : left) + '</div>' +
-        (x.gone ? '' : x.rows.map(function (r) { return lotChips(r.lot, r.exp); }).join('')) +
-        '<div class="sub">' + x.p.row + '줄 ' + x.p.bay + '번 칸' + (left && per ? ' · ' + n(x.qty) + '개' : '') + '</div></button>';
+        (x.gone ? '' : x.rows.map(function (r) { return lotChips(r.lot, r.exp); }).join('')) + '</button>';
     });
+    if (cut < spots.length) h += '<button class="small plink" onclick="fAll=\'' + esc(c) + '\';$(\'fqList\').innerHTML=findList()">나머지 ' + (spots.length - cut) + '곳 더 보기</button>';
     h += '</div>';
   });
   if (list.length > 15) h += '<p class="sub">… ' + (list.length - 15) + '개 더 있어요. 이름을 더 넣어 주세요</p>';
@@ -1414,15 +1445,13 @@ function findList() {
 }
 function fqTop() { var r = $('fq').getBoundingClientRect(); window.scrollTo(0, window.scrollY + r.top - 50); }   // 자판이 올라와도 결과가 보이게 찾기 칸을 위로
 function viewChoose() {
-  var h = planEntry() + '<div class="card"><h3>🔎 제품 찾기 <span class="when">찾으면 자리가 나와요</span></h3>' +
+  var h = planEntry() + '<div class="card"><h3>🔎 제품 찾기 <span class="when">자리에서는 QR을 찍으세요</span></h3>' +
     '<div class="fqr"><input type="text" id="fq" value="' + esc(S.fq || '') + '" placeholder="제품명·초성 (예: ㅁㅂㅌ)" aria-label="제품명으로 찾기" autocomplete="off" enterkeyhint="search"' +
     ' onfocus="fqTop()" oninput="S.fq=this.value;$(\'fqList\').innerHTML=findList();fqTop()" onkeydown="if(event.key===\'Enter\')this.blur()" onblur="if(S._late)setTimeout(bgRender,400)">' +
     '<button class="small" onclick="S.fq=\'\';render();$(\'fq\').focus()">지우기</button></div><div id="fqList">' + findList() + '</div></div>';
   var mine = S.data.log.filter(function (r) { return r.worker === S.worker; });
-  h += '<div class="card"><h3>🕘 오늘 내 기록 (' + mine.filter(function (r) { return r.status !== '취소' && r.status !== '안 들어감'; }).length + '건)</h3>';
-  if (!mine.length) h += '<div class="muted">아직 없어요</div>';
-  mine.slice().reverse().forEach(function (r) { h += recLine(r); });
-  h += '</div>';
+  if (mine.length) h += '<details class="card"' + (S.recOpen ? ' open' : '') + ' ontoggle="S.recOpen=this.open"><summary>🕘 오늘 내 기록 (' + mine.filter(function (r) { return r.status !== '취소' && r.status !== '안 들어감'; }).length + '건)</summary>' +
+    mine.slice().reverse().map(recLine).join('') + '</details>';
   if (unsent().length) h += bigBtn('', 'sendAll()', '📤', '이동 끝 — 사무실로 보내기 (' + unsent().length + '건)');
   if (parseLoc(S.loc)) h += bigBtn('gray', 'back()', '←', esc(parseLoc(S.loc).short) + '(으)로 돌아가기');
   return h;
@@ -1482,8 +1511,8 @@ function planTitle(pl) { return pl.for === 'tomorrow' ? '내일 아침 것 미�
 // 피킹존(재고 현황 'Picking' 줄)과 같은 LOT이면 ✔, 다른 LOT뿐이면 ⚠ 노랑
 function planFlag(r) {
   var pk = S.data.stock.filter(function (x) { return x.loc === 'Picking' && x.code === r.code && (x.stock > 0 || x.avail > 0); });
-  if (!pk.length) return '<span class="fl none">피킹존 재고 없음</span>';
-  if (pk.some(function (x) { return x.lot === r.lot; })) return '<span class="fl ok">✔ 피킹존과 같은 LOT</span>';
+  if (!pk.length) return '<span class="fl none">피킹존 없음</span>';
+  if (pk.some(function (x) { return x.lot === r.lot; })) return '<span class="fl ok">✔ 같은 LOT</span>';
   return '<span class="fl chg">⚠ LOT 바뀜 · 피킹존 ' + esc(uniq(pk.map(function (x) { return x.lot; })).join(', ')) + '</span>';
 }
 function planCnt(r) {
@@ -1513,8 +1542,9 @@ function soonAt(p, codes) {
   return x ? '<div class="card"><h3>⬇ 1단 곧 빔 알림</h3>' + soonItem(x) + '</div>' : '';
 }
 function planRow(r, cls, rec) {
+  var fl = planFlag(r), chg = fl.indexOf('fl chg') > 0;
   var inner = '<div class="pt"><span class="no">' + r.no + '</span>' + lc(r.loc) + '<span class="pbx">' + (rec ? '✅' : planCnt(r)) + '</span></div>' +
-    '<div class="pn">' + esc(r.name) + '</div>' + (rec ? '' : lotChips(r.lot, r.exp) + '<div class="fr">' + planFlag(r) + '</div>');
+    '<div class="pn">' + esc(r.name) + (rec || chg ? '' : ' ' + fl) + '</div>' + (rec ? '' : lotChips(r.lot, r.exp) + (chg ? '<div class="fr">' + fl + '</div>' : ''));   // LOT이 바뀔 때만 한 줄 따로 크게
   if (rec) inner += '<div class="sub">' + esc((rec.boxes ? rec.boxes + '박스' : '') + (rec.units ? ' ' + n(rec.units) + '개' : '')) + ' 저장 · ' + esc(rec.worker) + ' ' + esc(String(rec.time || '').slice(11, 16)) + '</div>';
   return '<button class="plrow ' + cls + '" onclick="planOpenRow(' + r.no + ')">' + inner + '</button>';
 }
@@ -1525,9 +1555,8 @@ function viewPlan() {
   var log = liveLog(), since = planSince(pl), todo = [], done = [];
   pl.rows.forEach(function (r) { var rc = planRecs(r, log, since); if (rc.length) done.push({ r: r, rec: rc[rc.length - 1] }); else todo.push(r); });
   if (a.newer) h += '<div class="warn"><b>새 목록 있음</b> · 지금 목록은 이미 시작해서 그대로 두었어요 (새 목록 ' + esc(a.newer.made) + ' 만듦)<div class="pb"><button class="small" onclick="planSwitch()">바꾸기</button></div></div>';
-  h += '<div class="card plh"><h3>' + (pl.for === 'tomorrow' ? '🌙 ' : '📋 ') + planTitle(pl) + ' <span class="when">' + esc(pl.made) + ' 만듦</span></h3>' +
-    '<div class="plc"><b>' + done.length + '</b> / ' + pl.rows.length + ' 했어요</div>' +
-    '<div class="sub">순서대로 꺼내면 돼요 · 목록은 안내예요(박스 수를 바꾸거나 건너뛰어도 돼요)</div></div>';
+  h += '<div class="card plh"><h3>' + (pl.for === 'tomorrow' ? '🌙 ' : '📋 ') + planTitle(pl) + '</h3><div class="plc"><b>' + done.length + '</b> / ' + pl.rows.length + '</div>' +
+    '<div class="sub">' + esc(pl.made) + ' 만듦 · 바꾸거나 건너뛰어도 돼요</div></div>';
   if (!pl.rows.length) h += '<div class="ok">채울 것이 없어요 ✓</div>';
   todo.forEach(function (r, i) { h += planRow(r, i === 0 ? 'next' : '', null); });
   h += soonBox(a.newer || pl);   // 12/21: 곧 빔은 꺼낼 줄 뒤에 · 붙잡아 둔 목록보다 새로 온 목록(재고가 더 새것) 기준
@@ -1555,8 +1584,8 @@ function planPreset(f, p, codes) {
 function planBar(p) {
   var r = S.planOpen;
   if (!r || r.loc !== p.full) return '';
-  return '<div class="ok">📋 목록 ' + r.no + '번 · ' + (r.boxes > 0 ? r.boxes + '박스' : '낱개 ' + n(r.qty) + '개') + ' 꺼내기</div>' +
-    bigBtn('gray', 'planBack()', '←', '목록으로 (저장 안 함)');
+  return '<div class="two"><div class="ok">📋 ' + r.no + '번 · ' + (r.boxes > 0 ? r.boxes + '박스' : '낱개 ' + n(r.qty) + '개') + ' 꺼내기</div>' +
+    '<button class="small" onclick="planBack()">← 목록으로</button></div>';
 }
 function planBack() { S.planOpen = null; S.form = null; S.view = 'plan'; S.msg = null; render(); }
 function planRet(r) { if (r && S.planOpen && r.kind === 'pick' && r.loc === S.planOpen.loc) { S.planOpen = null; return true; } return false; }
@@ -1659,9 +1688,9 @@ function viewMoon() {
 function planEntry() {
   if (!S.data) return '';
   var a = planActive(), pl = a.plan, h = '';
-  if (pl) h += bigBtn('', 'openPlan()', '📋', planTitle(pl) + ' (' + planCount(pl) + '/' + pl.rows.length + ')') + (a.newer ? '<div class="warn"><b>새 목록 있음</b> — 목록 화면에서 [바꾸기]</div>' : '');
+  if (pl) h += bigBtn('', 'openPlan()', '📋', '<span class="bc">' + planCount(pl) + '/' + pl.rows.length + '</span>' + planTitle(pl)) + (a.newer ? '<div class="warn"><b>새 목록 있음</b> — 목록 화면에서 [바꾸기]</div>' : '');
   else h += '<div class="muted" style="margin:8px 2px">아침 보충 목록이 아직 없어요</div>';
-  if (nowHour() >= 17) h += bigBtn('alt', 'planTomorrow()', '🌙', '내일 것 미리 채우기', '일찍 끝났을 때 · 지금 재고를 받아 내일 아침 목록을 만들어요');
+  if (nowHour() >= 17) h += bigBtn('alt', 'planTomorrow()', '🌙', '내일 것 미리 채우기', '지금 재고로 내일 아침 목록을 만들어요');
   return h;
 }
 function openPlan() { S.view = 'plan'; S.msg = null; S.planOpen = null; render(); load(); }

@@ -126,6 +126,7 @@
   .remain .rn b { font-size:52px; }
   .remain .rs { font-size:15px; font-weight:700; color:var(--ink2); }
   .remain.zero { border-color:var(--amber); background:var(--amber-soft); }
+  .done .remain { margin:14px 0; } .done .remain .rh { font-size:20px; color:var(--ink); } .done .remain .rn { font-size:32px; } .done .remain .rn b { font-size:88px; } .done .remain .rs { font-size:17px; }
   .warn { background:var(--amber-soft); color:var(--amber-ink); border:1px solid var(--amber-line); border-radius:12px; padding:10px 14px; margin:10px 0; font-size:15px; }
   .warn .pb { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
   .err { background:var(--red-soft); color:var(--red-ink); border:1px solid var(--red-line); border-radius:12px; padding:10px 14px; margin:10px 0; font-weight:700; }
@@ -189,7 +190,7 @@
   .others .big { min-height:52px; font-size:16.5px; margin:8px 0; }
   .others .big .ic { font-size:20px; }
   .done { text-align:center; padding:22px 16px 18px; border:3px solid var(--go); }
-  .done .dk { font-size:64px; line-height:1; color:var(--go); font-weight:900; }
+  .done .dk { font-size:40px; line-height:1; color:var(--go); font-weight:900; }
   .done .dt { font-size:24px; font-weight:900; margin:8px 0 4px; }
   .done .dr { font-size:21px; font-weight:800; margin:6px 0; }
   .done .dn { font-size:17px; color:var(--ink2); font-weight:700; }
@@ -256,7 +257,8 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-24b';   // 12/24 b: 박스 수를 누르면 '꺼내고 나면 이 자리에 남는 양'을 큰 숫자로 + 저장 확인 화면에도 (오늘 이 자리에서 이미 꺼낸 것은 빼고 셈)
+var VERSION = '2026-12-24c';   // 12/24 c: 저장 뒤 저절로 안 넘어감 — 남은 양을 확인하고 [확인했어요 · 다음 피킹]을 눌러야 목록의 다음 자리로
+                               // 12/24 b: 박스 수를 누르면 '꺼내고 나면 이 자리에 남는 양'을 큰 숫자로 + 저장 확인 화면에도 (오늘 이 자리에서 이미 꺼낸 것은 빼고 셈)
                                // 12/24 a: 어느 주소에서 설치해도 아이콘은 첫 화면(주소에서 ?loc= 를 뗌)
                                // 12/22 a: 피킹존에 다른 LOT이 남았으면 Bulk→Picking 저장 막기(옛 LOT 다 썼다고 확인하면 저장) · 12/21 a: 보충 목록 위 [⬇ 1단 곧 빔] 미리 알림 + 1단 자리 화면 아래 같은 알림(곧 빔 뒤 LOT 바뀜 경고) · 12/18 a: [📋 오늘 아침 재고이동 확인하기] 보충 목록(동선 순서·✅ 체크·확인 후 전송) + 17시 뒤 [🌙 내일 것 미리 채우기]
                                // (아래는 12/14 c)   // 12/14 c: 빈 남는 자리(같은 품목의 원래 1단 자리가 따로 있음)는 그 품목 대신 품목 목록 · 원래 자리도 [다른 제품 넣기] · 품목 찾기 초성 검색(ㅁㅂㅌ)
@@ -403,7 +405,7 @@ function flush(keepalive) {
     failStreak++;
     flushT = setTimeout(flush, Math.min(30000, 3000 * failStreak));   // 포기하지 않고 간격을 늘려 다시
   }).then(function () {
-    inflight = false; banner(); if (S.view === 'loc' || S.view === 'choose') render();
+    inflight = false; banner(); if (S.view === 'loc' || S.view === 'choose' || S.view === 'done') render();
     if (outbox().length && !flushT && failStreak === 0) flushT = setTimeout(flush, 300);
     sendIfWanted();   // [보내기]를 눌렀는데 휴대폰에만 있던 기록이 있었으면 → 다 올라간 뒤 이어서 보냄
   });
@@ -601,7 +603,7 @@ function render() {
   h += '<div class="who">' + (S.worker ? '<b>' + esc(S.worker) + '</b> · <a href="#" onclick="S.view=\'who\';S.msg=null;render();return false">바꾸기</a><br>' : '') + '<a href="diary.html">📝 업무일지</a>' + (S.worker && S.view !== 'who' ? ' <a href="#" class="tb" onclick="openToday();return false">🕘 오늘 내역</a>' : '') + '</div></div>';
   if (S.view === 'loc' && S.data && planOf(S.data)) h += '<button class="small plink" onclick="openPlan()">📋 오늘 보충 목록 보기</button>';   // QR로 열었을 때도 목록으로 갈 수 있게
   if (S.view !== 'who' && S.view !== 'done' && S.view !== 'today' && S.view !== 'plan' && S.view !== 'planConfirm' && S.view !== 'moon') h += hero(p);
-  if (S.msg && S.view !== 'done') h += '<div class="' + S.msg.t + '">' + esc(S.msg.s) + '</div>';
+  if (S.msg && (S.view !== 'done' || S.msg.t === 'err')) h += '<div class="' + S.msg.t + '">' + esc(S.msg.s) + '</div>';
   var pd = S.view !== 'who' ? pendGet() : null;
   if (pd && S.view !== 'waitdest' && S.view !== 'confirmMove') {   // 옮기는 중인데 다른 화면에 있을 때
     h += '<div class="warn"><b>➡ 파레트 옮기는 중</b> · ' + pendLeft(pd) + '분 남음<div style="margin:6px 0 2px;font-size:16px">' + lc(pd.from) + ' → ? · <b>' + esc(pd.name || pd.code) + '</b></div>' +
@@ -792,7 +794,7 @@ function refillBox(full, code, st) {
 function saveDown(src, code) {
   var p = parseLoc(S.loc);
   if (!p) return;
-  if (S.view === 'done') { clearInterval(S.doneTimer); S.done = null; }
+  if (S.view === 'done') { if (!doneReady()) return; S.done = null; }
   send({ kind: 'bulk', from: src, to: p.full, code: code, name: itemOf(code).name });
 }
 function openLoc(short) {
@@ -1083,14 +1085,23 @@ function savePick() {
   var q = u > 0 ? u : b * S._per;
   if (!f.empty && S._avail && q > S._avail &&
       !confirm('재고 현황(' + n(S._avail) + '개)보다 많아요 (' + n(q) + '개).\n다 꺼냈으면 [취소]를 누르고 재고X를 눌러 주세요.\n그래도 이대로 저장할까요?')) return;
-  S._remain = f.empty ? '' : remainBox(S._avail - (S._taken || 0), q, S._per, '이제 이 자리에 남은 양');   // 12/24 저장 확인 화면에도 남은 박스 수
+  S._remain = doneRemain(p, f, q);   // 12/24 저장 확인 화면에도 남은 박스 수
   send({ kind: 'pick', loc: p.full, code: f.code, name: itemOf(f.code).name, boxes: b, units: u, empty: !!f.empty });
+}
+
+// 저장 확인 화면의 남은 양 — 꺼내기를 저장하면 늘 나옴 (다 꺼냄 = 0박스, 셀 수 없으면 직접 보라고)
+function doneRemain(p, f, q) {
+  var head = esc(p.short) + '에 남은 양';
+  function amber(t, s) { return '<div class="remain zero"><div class="rh">' + head + '</div><div class="rn">' + t + '</div><div class="rs">' + s + '</div></div>'; }
+  if (f.empty) return amber('<b>0</b>박스', '다 꺼냄 (재고X)');
+  return remainBox(S._avail - (S._taken || 0), q, S._per, head) ||
+    amber('셀 수 없어요', (q ? '재고 현황보다 많이 꺼냈어요' : '박스당 수량을 몰라요') + ' — 남은 박스를 직접 봐 주세요');
 }
 
 // ---- 2·3단 파레트를 여기로 내림 (Bulk끼리)
 function startRefill(code) {   // 12/11 code: 추천 상자에서 [다른 파레트를 내렸어요] → 그 품목으로 바로
   var p = parseLoc(S.loc);
-  if (S.view === 'done') { clearInterval(S.doneTimer); S.done = null; }
+  if (S.view === 'done') { if (!doneReady()) return; S.done = null; }
   var codes = code ? [code] : uniq(stockAt(p.full).map(function (r) { return r.code; }));
   liveLog().forEach(function (r) { if (r.kind === 'pick' && r.loc === p.full && r.empty && codes.indexOf(r.code) < 0) codes.push(r.code); });
   S.form = { kind: 'bulk', codes: codes, code: code || (codes.length === 1 ? codes[0] : ''), from: '', typed: '' };
@@ -1227,19 +1238,13 @@ function send(rec) {
   var box = outbox(); box.push(rec); setOutbox(box);
   S.data.log.push(Object.assign({ date: rec.time.slice(0, 10), status: '보내는 중' }, rec));
   saveCache();
-  // 11/23 저장 뒤 화면 가득 큰 확인 + 휴대폰 진동 2초(김문수 님 "진동은 짧게 2초만") + 10초 동안 [방금 것 취소] → 10초 뒤 자리 화면으로
+  // 11/23 저장 뒤 화면 가득 큰 확인 + 휴대폰 진동 2초(김문수 님 "진동은 짧게 2초만")
+  // 12/24 김문수 님 "자동으로 넘어가지 말고 … 남은 수량 꼭 잘 보이게, 확인 후 넘어가는 걸로" → 10초 뒤 저절로 넘어가던 것을 뺌. 단추를 눌러야 넘어감
   S.done = { rec: rec, at: Date.now(), offline: navigator.onLine === false, remain: S._remain || '' };
   S._remain = '';   // savePick만 채움 — 다른 저장(내림·되돌림)에는 안 따라가게
-  S.view = 'done'; S.form = null; S.msg = null;
+  S.view = 'done'; S.form = null; S.msg = null; S._lastView = '';   // 확인 화면에서 [내렸어요]로 또 확인 화면이 떠도 맨 위부터 보이게
   try { if (navigator.vibrate) navigator.vibrate(2000); } catch (e) {}
   render();
-  clearInterval(S.doneTimer);
-  S.doneTimer = setInterval(function () {
-    if (S.view !== 'done' || !S.done) { clearInterval(S.doneTimer); return; }
-    if (Date.now() - S.done.at < 10000) { render(); return; }
-    // 12/11 재고X로 저장했으면 '위에서 내릴 파레트' 상자가 있으니 저절로 넘어가지 않음 ([취소] 단추만 없앰)
-    if (needDown(S.done.rec)) { clearInterval(S.doneTimer); render(); } else doneBack();
-  }, 1000);
   flush();
 }
 function doneWhat(r) {
@@ -1251,9 +1256,29 @@ function doneWhat(r) {
   return { route: lc(r.from, 'xl') + ' → ' + lc(r.to, 'xl'), cnt: '파레트 통째로' };
 }
 function needDown(r) { return !!(r && r.kind === 'pick' && r.empty); }
+// [저장]을 두 번 누른 손가락이 확인 화면 단추까지 눌러 확인 없이 지나가지 않게 (0.8초)
+function doneReady() { return !!S.done && Date.now() - S.done.at >= 800; }
+// 방금 저장한 것이 보충 목록에 있는 자리면 → 이어서 할 줄 (뒤 번호 먼저, 없으면 건너뛴 것, 다 했으면 row 없음). 목록에 없는 자리면 null
+function planNext(r) {
+  var pl = planActive().plan, loc = r.kind === 'pick' ? r.loc : r.kind === 'bulk' ? r.to : '';
+  var cur = pl && pl.rows.filter(function (x) { return x.loc === loc && x.code === r.code; })[0];
+  if (!cur) return null;
+  var log = liveLog(), s = planSince(pl), todo = pl.rows.filter(function (x) { return !planDone(x, log, s); });
+  var row = todo.indexOf(cur) >= 0 ? cur : todo.filter(function (x) { return x.no > cur.no; })[0] || todo[0];   // 빈 1단에 먼저 내렸으면 그 자리에서 꺼낼 차례
+  return { row: row, left: todo.length };
+}
+function nextBtn(nx, down) {
+  var r = nx.row, t = down ? '나중에 내리고 ' : '확인했어요 · ';
+  return r ? bigBtn(down ? 'alt' : 'huge', 'doneNext(' + r.no + ')', '➡', t + '다음 피킹', '<b>' + esc(shortOf(r.loc)) + '</b> · ' + esc(r.name) + ' · ' + esc(planCountText(r)) + ' (남은 목록 ' + nx.left + '곳)')
+    : bigBtn(down ? 'alt' : 'huge', 'doneNext(0)', '📤', t + '목록 끝', '한 것 · 못 한 것을 보고 보내요');
+}
+function doneNext(no) {
+  if (!doneReady()) return;
+  S.done = null; S.planOpen = null; S.form = null; S.msg = null; S.view = no ? 'plan' : 'planConfirm';
+  if (no) planOpenRow(no); else render();
+}
 function viewDone() {
-  var r = S.done.rec, w = doneWhat(r), left = Math.max(0, 10 - Math.floor((Date.now() - S.done.at) / 1000));
-  var down = needDown(r), un = unsent().length;
+  var r = S.done.rec, w = doneWhat(r), down = needDown(r), un = unsent().length, nx = planNext(r);
   var dp = down && S.data ? parseLoc(r.loc) : null, dsp = dp ? spareOf(dp.full) : null;   // 12/14 남는 자리면 같은 품목 대신 품목 고르기
   var h = '<div class="card done"><div class="dk">✓</div><div class="dt">저장했어요</div><div class="dr">' + w.route + '</div>' +
     '<div class="dn">' + esc(r.name || itemOf(r.code).name) + (w.cnt ? ' · ' + esc(w.cnt) : '') + '</div>' +
@@ -1261,27 +1286,28 @@ function viewDone() {
     // 12/11 김문수 님 "오전 재고보충은 10가지 넘게 — 하나씩 저장하면 아래 목록에 쌓이고 한 번에 보내기" → 지금 몇 건째인지 크게
     (un ? '<div class="cnt">📋 보낼 목록 ' + un + '건째</div>' : '') +
     (S.done.offline ? '<div class="warn">인터넷이 안 돼서 휴대폰에 저장했어요 — 연결되면 보내요</div>' : '') +
-    '<div class="next">' + (down ? (dsp ? '⬇ 이 자리가 비었어요 — 남는 자리라 넣을 품목을 골라 주세요' : '⬇ 이 자리가 비었어요 — 아래 파레트를 1단으로 내려 주세요') : '📷 다음 자리 QR을 찍으세요') + '</div></div>';
-  if (left > 0) h += bigBtn('gray', 'undoDone()', '↩', '방금 것 취소 (' + left + '초)');
+    '<div class="next">' + (down ? (dsp ? '⬇ 이 자리가 비었어요 — 남는 자리라 넣을 품목을 골라 주세요' : '⬇ 이 자리가 비었어요 — 아래 파레트를 1단으로 내려 주세요')
+      : (S.done.remain ? '👀 남은 양이 맞는지 보고 ' : '') + (nx ? '아래를 눌러 주세요' : '📷 다음 자리 QR을 찍으세요')) + '</div></div>';
   if (down && S.data) {
     var p = dp;
     if (p && dsp) h += '<div class="card"><h3>남는 자리예요</h3><div class="sub">' + esc(itemOf(dsp.code).name) + '의 원래 자리는 <b>' + esc(dsp.base) + '</b> — 여기는 다른 품목을 넣어도 돼요</div></div>' +
       bigBtn('', 'S.ec={loc:\'' + esc(p.full) + '\',code:\'\',other:true};S.pq=null;doneBack()', '📋', '넣을 품목 고르기');
     else if (p) h += refillBox(p.full, r.code, state1(p)) + otherBtn(p.full, true);
-    h += bigBtn('gray', 'doneBack()', '⏱', '나중에 내릴게요');
-  } else h += bigBtn('alt', 'doneBack()', '←', '이 자리 화면으로');
-  return h;
+    if (!nx) h += bigBtn('gray', 'doneBack()', '⏱', '나중에 내릴게요');
+  } else if (!nx) h += bigBtn('alt', 'doneBack()', '←', '이 자리 화면으로');
+  if (nx) h += nextBtn(nx, down) + bigBtn('gray', 'doneBack(1)', '←', '목록으로');
+  return h + bigBtn('gray', 'undoDone()', '↩', '방금 것 취소');
 }
-function doneBack() {
-  clearInterval(S.doneTimer);
-  var r = S.done && S.done.rec;
-  S.done = null; S.view = planRet(r) ? 'plan' : 'loc';
+function doneBack(toPlan) {
+  if (!doneReady()) return;
+  var r = S.done.rec;
+  S.done = null; S.planOpen = null; S.view = toPlan ? 'plan' : 'loc';
   S.msg = r ? { t: 'ok', s: '✓ 저장했어요 (' + r.time.slice(11, 16) + ')' } : null;
   render();
 }
 function undoDone() {
-  clearInterval(S.doneTimer);
-  var r = S.done && S.done.rec;
+  if (!doneReady()) return;
+  var r = S.done.rec;
   S.done = null; S.view = planRet(r) ? 'plan' : 'loc';
   if (r) cancelRec(r.id, true); else render();
 }

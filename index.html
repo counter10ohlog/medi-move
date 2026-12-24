@@ -249,7 +249,8 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-22a';   // 12/22 a: 피킹존에 다른 LOT이 남았으면 Bulk→Picking 저장 막기(옛 LOT 다 썼다고 확인하면 저장) · 12/21 a: 보충 목록 위 [⬇ 1단 곧 빔] 미리 알림 + 1단 자리 화면 아래 같은 알림(곧 빔 뒤 LOT 바뀜 경고) · 12/18 a: [📋 오늘 아침 재고이동 확인하기] 보충 목록(동선 순서·✅ 체크·확인 후 전송) + 17시 뒤 [🌙 내일 것 미리 채우기]
+var VERSION = '2026-12-24a';   // 12/24 a: 어느 주소에서 설치해도 아이콘은 첫 화면(주소에서 ?loc= 를 뗌)
+                               // 12/22 a: 피킹존에 다른 LOT이 남았으면 Bulk→Picking 저장 막기(옛 LOT 다 썼다고 확인하면 저장) · 12/21 a: 보충 목록 위 [⬇ 1단 곧 빔] 미리 알림 + 1단 자리 화면 아래 같은 알림(곧 빔 뒤 LOT 바뀜 경고) · 12/18 a: [📋 오늘 아침 재고이동 확인하기] 보충 목록(동선 순서·✅ 체크·확인 후 전송) + 17시 뒤 [🌙 내일 것 미리 채우기]
                                // (아래는 12/14 c)   // 12/14 c: 빈 남는 자리(같은 품목의 원래 1단 자리가 따로 있음)는 그 품목 대신 품목 목록 · 원래 자리도 [다른 제품 넣기] · 품목 찾기 초성 검색(ㅁㅂㅌ)
                                // 12/14 b: 1단 자리 화면에 [↩ Bulk로 이동하기] 단추 다시 (피킹존에 둘 자리가 없을 때) · [보내기] 확인 창에 품목 목록 + 'EMP 등록할까요?'
                                // 12/14 a: 위 [🕘 오늘 내역] — 오늘 모든 이동을 시간대별로(구글 기록이라 다른 앱으로 열어도 보임)
@@ -266,7 +267,14 @@ function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { re
 function lsSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
 function lsJson(k, d) { try { var v = JSON.parse(lsGet(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
 
-var LOC0 = (function () { try { return new URLSearchParams(location.search).get('loc') || ''; } catch (e) { return ''; } })();
+// 12/24 주소의 ?loc= 는 읽고 바로 뗌 → 설치·바로가기가 자리 없는 index.html을 가리킴. 자리는 history.state에 둬서 새로고침하면 그대로
+// 앱 모양(설치 아이콘)으로 ?loc= 가 열리면 예전에 잘못 설치한 아이콘 → 첫 화면
+function keepLoc(short) { try { history.replaceState(short ? { loc: short } : null, '', 'index.html'); } catch (e) {} }
+var LOC0 = (function () { try {
+  var q = new URLSearchParams(location.search);
+  if (!q.has('loc')) return (history.state || {}).loc || '';
+  return window.matchMedia('(display-mode: standalone)').matches ? '' : q.get('loc');
+} catch (e) { return ''; } })();
 var S = { data: lsJson(K.cache, null), fresh: false, loc: '', worker: lsGet(K.worker), pin: lsGet(K.pin), view: 'loc', form: null, msg: null };
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -288,6 +296,7 @@ function parseLoc(s) {
 }
 function shortOf(full) { var p = parseLoc(full); return p ? p.short : full; }
 S.loc = (parseLoc(LOC0) || {}).short || '';
+if (location.search) keepLoc(S.loc);
 
 // ---- '옮기는 중' (출발 QR을 찍고 도착 QR을 기다림) — 이 휴대폰에만, 10분 지나면 저절로 지움
 function pendGet() {
@@ -782,7 +791,7 @@ function openLoc(short) {
   var p = parseLoc(short);
   if (!p) return;
   S.loc = p.short; S.view = 'loc'; S.form = null; S.msg = null; S.planOpen = null;
-  try { history.replaceState(null, '', '?loc=' + p.short); } catch (e) {}
+  keepLoc(p.short);
   render();
 }
 // 2·3단 QR (예전 라벨에 붙은 것) → 재고 보기만 + 그 칸 1단 열기
@@ -1281,7 +1290,7 @@ function openChosen() {
   var c = S.choose, p = parseLoc(c.row + c.level + '-' + c.bay);
   if (!c.row || !p) { S.msg = { t: 'err', s: '줄과 칸 번호를 골라 주세요' }; render(); return; }
   S.loc = p.short; S.view = 'loc'; S.msg = null; S.planOpen = null;
-  try { history.replaceState(null, '', '?loc=' + p.short); } catch (e) {}
+  keepLoc(p.short);
   pendRoute();   // 옮기는 중이면 → 이 자리로 확인 화면
   render();
 }

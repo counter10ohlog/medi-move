@@ -285,7 +285,8 @@
  * 자리 QR(이 주소 ?loc=M1-09) → 그 자리에서 한 일 [저장] → 휴대폰에 먼저 적고(보관함) → 구글 웹앱(config.js apiUrl)으로 보냄.
  * 인터넷이 끊기면 보관함에 남았다가 연결되면 다시 보냄(3초 → 최대 30초). 같은 기록 ID는 구글에서 한 번만 들어감.
  * 받은 자료(재고·품목·오늘 기록)도 휴대폰에 저장해 두어, 끊긴 채 열어도 보인다. 화면 파일은 sw.js가 저장해 둔다. */
-var VERSION = '2026-12-29a';   // 12/29 a: 12/31까지 낱개로 넣기 막음 (BOX_ONLY_UNTIL)
+var VERSION = '2026-12-30a';   // 12/30 a: 앱을 켤 때 재고 새로 받기 · 이동이 진행 중이면 새 재고를 화면에 안 넣음
+                               // 12/29 a: 12/31까지 낱개로 넣기 막음 (BOX_ONLY_UNTIL)
                                // 12/28 c: 이름·비밀번호 넣는 중에 다른 앱(카톡) 갔다 와도 친 글이 안 지워짐
                                // 12/28 b: [📲 앱 설치] 단추 (이름 넣는 화면 위 · 첫 화면 맨 아래) — 앱으로 열었거나 이미 깔았으면 안 보임
                                // 12/28 a: 위 [← 뒤로] 단추 · 휴대폰 뒤로가기도 같은 동작 (첫 화면에서만 앱이 닫힘)
@@ -319,7 +320,7 @@ var LOC0 = (function () { try {
   if (!q.has('loc')) return (history.state || {}).loc || '';
   return window.matchMedia('(display-mode: standalone)').matches ? '' : q.get('loc');
 } catch (e) { return ''; } })();
-var S = { data: lsJson(K.cache, null), fresh: false, loc: '', worker: lsGet(K.worker), pin: lsGet(K.pin), view: 'loc', form: null, msg: null };
+var S = { data: lsJson(K.cache, null), fresh: false, loc: '', worker: lsGet(K.worker), pin: lsGet(K.pin), view: 'loc', form: null, msg: null, auto: true };   // 12/30 auto: 켤 때(다시 보일 때) 한 번 재고 새로 받기
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function n(v) { return Number(v || 0).toLocaleString('ko-KR'); }
@@ -434,16 +435,20 @@ function pinFail() {
 // ---------------------------------------------------------------- 받은 자료
 function load() {
   if (!S.worker || !S.pin) { S.view = 'who'; render(); return; }
-  api('phoneData').then(function (res) {
+  return api('phoneData').then(function (res) {
     // 12/18 '보충·' 줄(아침 보충 목록)은 재고에서 떼어 S.data.plan에만 둠 → 자리 재고·품목 찾기 등 다른 화면에는 안 섞임
     if (S.data) planActive();   // 12/18 ✅ 붙은 목록은 새 자료로 바꾸기 전에 붙잡아 둠 (목록 화면을 안 열었어도)
-    var allStock = res.stock || [];
+    var allStock = res.stock || [], old = S.data;
     S.data = { at: nowText(), today: res.today, stockTime: res.stockTime, stock: allStock.filter(function (r) { return !planLoc(r); }), plan: allStock.filter(planLoc), items: res.items, log: res.log };
     S.fresh = true; S.loadFailed = false;
     mergeOutbox();
+    // 12/30 이동 중에는 재고를 안 바꿈 (못 보낸 기록까지 합친 log로 판정해야 해서 mergeOutbox 뒤)
+    S.held = !!(old && String(old.stockTime || '').slice(0, 10) === nowText().slice(0, 10) && old.stockTime !== res.stockTime && moving());
+    if (S.held) { S.data.stockTime = old.stockTime; S.data.stock = old.stock; S.data.plan = old.plan; S.data.items = old.items; }
     lsSet(K.cache, JSON.stringify(S.data));
     bgRender(); flush(); sendIfWanted();
     if (S.afterLoad) { var af = S.afterLoad; S.afterLoad = null; af(); }
+    if (S.auto) { S.auto = false; autoStock(); }
   }).catch(function (e) {
     var af2 = S.afterLoad; S.afterLoad = null;
     if (e.code === 'pin') return pinFail();
@@ -499,6 +504,7 @@ function banner() {
     return;
   }
   if (c) { b.textContent = '📶 아직 못 보낸 기록 ' + c + '건 — 휴대폰에 저장돼 있어요. 연결되면 자동으로 보내요'; b.className = ''; }
+  else if (S.note) { b.textContent = S.note; b.className = ''; }   // 12/30 재고 새로 받기 안내는 아래 줄에만 (위에 두면 버튼이 밀림)
   else if (S.data && !S.fresh && S.loadFailed) { b.textContent = '인터넷 없이 저장된 자료로 보고 있어요 (' + esc((S.data.at || '').slice(5, 16)) + ' 받음)'; b.className = ''; }
   else { b.textContent = ''; b.className = 'hide'; }
 }
@@ -509,6 +515,7 @@ document.addEventListener('visibilitychange', function () {
   failStreak = 0;
   // 도착 QR로 열린 다른 창에서 저장·그만뒀으면 이 창의 '옮기는 중' 화면을 닫음
   if ((S.view === 'waitdest' || S.view === 'confirmMove') && !pendGet()) { S.view = 'loc'; S.msg = { t: 'ok', s: '옮기기는 다른 창에서 끝났어요' }; render(); }
+  S.auto = true;
   if (S.view !== 'who') load();
 });
 
@@ -676,6 +683,8 @@ function hero(p) {
 function bgRender() {
   if (S.view === 'who' && $('wName')) return;   // 다시 그리면 치던 이름·비밀번호가 지워짐
   var a = document.activeElement;
+  // 12/30 숫자 칸에 치는 중이면 다시 그리지 않음 (친 수와 자판이 사라짐)
+  if (a && /^(INPUT|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && a.id !== 'fq') { banner(); return; }
   if (!a || a.id !== 'fq' || !S.data) { render(); return; }
   S._late = true; $('fqList').innerHTML = findList(); banner();
 }
@@ -1143,9 +1152,12 @@ function boxPad(f) {
 function pickBoxes(k) { S.form.boxes = k; S.form.units = ''; render(); }
 // ---- 2026-12-24 김문수 님 "2박스를 빼면 박스가 얼마나 남는지도 잘 보이게 — 제대로 된 건지 확인하면서 지나가게"
 //   남는 양 = 재고 현황 개수 − 재고 현황 뒤에 이 자리에서 이미 꺼냈다고 적은 것(takenAfter) − 지금 꺼내는 것. 박스 수는 위 '약 N박스'와 같게 올림
+// 12/30 아직 사무실이 안 가져간 이동은 EMP에 없어 새 재고에서도 안 빠져 있음 → 시각과 상관없이 셈
+function notInEmp(r) { return r.status === '새로' || r.status === '보내는 중' || r.status === '보냄'; }
 function takenAfter(full, code, since) {
-  var per = itemOf(code).per;
-  return liveLog().filter(function (r) { return r.kind === 'pick' && r.loc === full && r.code === code && !r.empty && String(r.time) > since; })
+  var per = itemOf(code).per, down = '';   // 12/30 down: 오늘 새 파레트를 내려 넣은 시각 — 그 전에 꺼낸 것은 지난 파레트 몫
+  liveLog().forEach(function (r) { if (r.kind === 'bulk' && r.to === full && String(r.time) > down) down = String(r.time); });
+  return liveLog().filter(function (r) { return r.kind === 'pick' && r.loc === full && r.code === code && !r.empty && (String(r.time) > since || (notInEmp(r) && String(r.time) >= down)); })
     .reduce(function (a, r) { return a + planQty(r, per); }, 0);
 }
 // 어느 시각 뒤의 꺼냄을 뺄지: 재고 현황 기준 시각, 오늘 위에서 내린 파레트면 내린 시각 (둘 중 늦은 쪽)
@@ -1491,7 +1503,7 @@ function pickLeft(code, per) {
   var have = 0, stk = 0, add = 0, all = 0, since = String(S.data.stockTime || '').replace('T', ' ').slice(0, 19);
   S.data.stock.forEach(function (r) { if (r.code === code && /^Picking(·|$)/.test(r.loc)) { have += r.avail; stk += r.stock; } });
   liveLog().forEach(function (r) {
-    if (r.code !== code || !(String(r.time) > since)) return;
+    if (r.code !== code || !(String(r.time) > since || notInEmp(r))) return;
     if (r.kind === 'pick' && r.empty) all++;
     else if (r.kind === 'pick') add += planQty(r, per);
     else if (r.kind === 'back') add -= planQty(r, per);
@@ -1728,21 +1740,52 @@ function post(b) {
 }
 function rqBusy() { return RQ.state === 'wait' || RQ.state === 'running'; }
 function rqStop() { clearTimeout(RQ.timer); RQ.id = ''; RQ.state = ''; RQ.msg = ''; }
+// 12/30 이 휴대폰에서 이동이 진행 중 (남의 기록은 안 봄 — 동료가 [보내기]를 잊으면 모두의 재고가 묶임)
+function moving() {
+  var f = S.view !== 'choose' && S.form;   // 첫 화면으로 나갔으면 치다 만 칸은 안 침
+  return !!(pendGet() || (S.data && S.data.log.some(function (r) { return r.worker === S.worker && notInEmp(r); })) || (f && (f.boxes || f.units || f.empty)));
+}
+// 12/30 아래 안내 줄 글 (ms 뒤 사라짐)
+var noteT = 0;
+function note(s, ms) { clearTimeout(noteT); S.note = s; if (ms) noteT = setTimeout(function () { note(''); }, ms); banner(); }
+function noteFail() {
+  var t = String((S.data || {}).stockTime || '').slice(5, 16).replace('T', ' ');
+  note('재고를 새로 못 받았어요 — ' + (t || '저장된') + ' 재고로 보여 드려요', 12000);
+}
+// 12/30 켤 때 저절로 받기. 최근 10분 이동이 있으면 안 받음 (EMP에 아직 없는 이동이 새 재고에서 빠져 보이지 않게)
+function autoStock() {
+  var h = nowHour(), ago = nowText(new Date(Date.now() - 600000));
+  if (rqBusy() || S.view === 'who' || h < 6 || h >= 22 || moving()) return;
+  if (String(S.data.stockTime || '').replace('T', ' ') > ago) return;
+  if (liveLog().some(function (r) { return String(r.time) > ago; })) return;
+  if (Date.now() - Number(lsGet('mm_auto_fail')) < 180000) return;
+  rqAsk(true);
+}
 function hubDead(res) { return res.hubAgo == null || res.hubAgo > 75; }
 function planTomorrow() {
-  if (rqBusy()) { S.view = 'moon'; render(); return; }
-  RQ = { id: '', state: 'wait', msg: '', t0: Date.now(), timer: 0 };
-  S.view = 'moon'; S.msg = null; render();
+  if (moving()) { S.msg = { t: 'warn', s: '옮긴 것을 먼저 [보내기] 한 뒤에 눌러 주세요 — 안 보낸 이동이 빠진 재고로 목록이 만들어져요' }; render(); return; }   // 12/30
+  if (rqBusy()) {
+    if (RQ.auto) { RQ.auto = false; S.msg = null; note(''); }   // 12/30 저절로 받는 중이면 그 요청을 이어받음
+    S.view = 'moon'; render(); return;
+  }
+  rqAsk(false);
+}
+// 12/30 요청 보내기 — auto면 화면을 다시 그리지 않고 아래 줄만
+function rqAsk(auto) {
+  RQ = { id: '', state: 'wait', msg: '', t0: Date.now(), timer: 0, auto: auto };
+  if (auto) note('⏳ 재고를 새로 받는 중이에요 — 그대로 쓰셔도 돼요');
+  else { S.view = 'moon'; S.msg = null; note(''); render(); }
   post({ action: 'stockAsk' }).then(function (res) {
     if (!rqBusy()) return;
     if (!res.req) throw { code: 'server', message: '구글 응답이 이상해요' };
     RQ.id = res.req.id; RQ.state = res.req.state; RQ.msg = res.req.msg || '';
     if (RQ.state === 'wait' && hubDead(res)) return rqEnd('off');
-    render();
+    if (!RQ.auto) render();
     RQ.timer = setTimeout(rqPoll, RQ_POLL);
   }).catch(function (e) {
     if (!rqBusy()) return;
-    if (e.code === 'pin') { rqStop(); return pinFail(); }
+    if (e.code === 'pin') { rqStop(); note(''); return pinFail(); }
+    if (RQ.auto) return rqEnd('fail');
     rqStop(); S.view = 'choose';
     S.msg = { t: 'err', s: /없는 기능/.test(e.message || '') ? '구글 웹앱이 아직 이 기능 전 판이에요 (사무실에 알려 주세요)' : e.code === 'network' ? '인터넷이 안 돼서 PC에 요청을 못 보냈어요' : 'PC에 요청을 못 보냈어요: ' + (e.message || '') };
     render();
@@ -1758,16 +1801,28 @@ function rqPoll() {
     if (q.state === 'done' || q.state === 'fresh' || q.state === 'busy' || q.state === 'fail') return rqEnd(q.state, q.msg);
     if (q.state === 'wait' && (hubDead(res) || Date.now() - RQ.t0 > 60000)) return rqEnd('off');
     if (Date.now() - RQ.t0 > RQ_LIMIT) return rqEnd('fail', 'PC 답이 4분 넘게 없어요');
-    render();
+    if (!RQ.auto) render();
     RQ.timer = setTimeout(rqPoll, RQ_POLL);
-  }).catch(function () {
+  }).catch(function (e) {
     if (!RQ.id) return;
+    if (RQ.auto && e.code === 'pin') { rqStop(); note(''); return pinFail(); }
     if (Date.now() - RQ.t0 > RQ_LIMIT) return rqEnd('fail', '인터넷이 끊겨서 결과를 못 받았어요');
     RQ.timer = setTimeout(rqPoll, RQ_POLL * 1.5);   // 잠깐 끊김 → 조금 뒤 다시
   });
 }
 function rqEnd(state, msg) {
+  var auto = RQ.auto;
   rqStop();
+  if (auto) {   // 12/30 저절로 받은 것은 화면·글을 안 바꿈
+    if (state !== 'done' && state !== 'fresh') { lsSet('mm_auto_fail', String(Date.now())); noteFail(); return; }
+    var got = load();
+    if (got) got.then(function () {
+      if (!S.fresh) noteFail();
+      else if (S.held) note('새 재고는 지금 이동을 보낸 뒤에 바뀌어요', 8000);
+      else note('✓ 새 재고를 받았어요', 5000);
+    });
+    return;
+  }
   if (state === 'done' || state === 'fresh') {   // 새 재고 → 다시 받아서 (직접 누른 것이니 붙잡아 둔 오늘 목록은 놓고) 목록 화면을 엶
     S.msg = { t: 'ok', s: '✓ 재고를 새로 받았어요' };
     S.afterLoad = function () { lsSet(PLAN_HOLD, null); S.view = 'plan'; render(); };
